@@ -832,13 +832,13 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .panel{left:0!important;right:0!important;bottom:0!important;border-radius:20px 20px 0 0!important;border-bottom:0!important;border-left:0!important;border-right:0!important;
     padding-bottom:env(safe-area-inset-bottom,0px)!important;box-shadow:0 -8px 30px rgba(0,0,0,.35)!important}
   .panel.collapsed{max-height:calc(14px + 48px + var(--pad) + env(safe-area-inset-bottom,0px))}
-  .panel.tall{max-height:calc(100% - 66px - max(8px, env(safe-area-inset-top,0px) * 0.86))}
-  /* Kopfleiste: schwebend knapp unter der Uhrzeit (Position vom Nutzer am iPhone festgelegt, ca. 0,86 × Statusleistenhöhe).
+  .panel.tall{max-height:calc(100% - 66px - max(8px, env(safe-area-inset-top,0px) * 1.36))}
+  /* Kopfleiste: schwebend knapp unter der Uhrzeit (Position vom Nutzer am iPhone festgelegt, ca. 1,36 × Statusleistenhöhe: Schrift beginnt erst unter der Unschärfe-Zone, ca. 1,5 ×).
      Darüber läuft das 3D-Bild durch – kein leerer Balken, und Text/Knopf bleiben scharf. */
-  .top,.pwa .top{top:max(8px, calc(env(safe-area-inset-top,0px) * 0.86))!important;left:max(8px, env(safe-area-inset-left,0px))!important;right:max(8px, env(safe-area-inset-right,0px))!important;
+  .top,.pwa .top{top:max(8px, calc(env(safe-area-inset-top,0px) * 1.36))!important;left:max(8px, env(safe-area-inset-left,0px))!important;right:max(8px, env(safe-area-inset-right,0px))!important;
     border-radius:var(--r-outer)!important;padding:6px!important}
-  .tools,.pwa .tools{top:calc(max(8px, env(safe-area-inset-top,0px) * 0.86) + 62px)!important}
-  .axes{top:calc(max(8px, env(safe-area-inset-top,0px) * 0.86) + 64px)}
+  .tools,.pwa .tools{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 62px)!important}
+  .axes{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 64px)}
 }
 </style>
 
