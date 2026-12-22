@@ -838,12 +838,13 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .panel{left:0!important;right:0!important;bottom:0!important;border-radius:20px 20px 0 0!important;border-bottom:0!important;border-left:0!important;border-right:0!important;
     padding-bottom:env(safe-area-inset-bottom,0px)!important;box-shadow:0 -8px 30px rgba(0,0,0,.35)!important}
   .panel.collapsed{max-height:calc(14px + 48px + var(--pad) + env(safe-area-inset-bottom,0px))}
-  .panel.tall{max-height:calc(100% - 64px - env(safe-area-inset-top,0px) * 1.7)}
-  /* Kopfleiste: bündig am oberen Rand, reicht unter die Statusleiste */
-  .top,.pwa .top{top:0!important;left:0!important;right:0!important;border-radius:0 0 20px 20px!important;border-top:0!important;border-left:0!important;border-right:0!important;
-    padding:calc(6px + env(safe-area-inset-top,0px) * 1.7) max(8px, env(safe-area-inset-right,0px)) 8px max(8px, env(safe-area-inset-left,0px))!important;   /* iOS zeichnet unter der Statusleiste eine Unschärfe-Zone – Inhalt beginnt erst darunter */box-shadow:0 8px 30px rgba(0,0,0,.35)!important}
-  .tools,.pwa .tools{top:calc(env(safe-area-inset-top,0px) * 1.7 + 64px)!important}
-  .axes{top:calc(env(safe-area-inset-top,0px) * 1.7 + 66px)}
+  .panel.tall{max-height:calc(100% - 66px - max(8px, env(safe-area-inset-top,0px) * 1.52))}
+  /* Kopfleiste: schwebend direkt unter der Unschärfe-Zone, die iOS unter die Statusleiste legt (endet bei ca. 1,5 × Statusleistenhöhe).
+     Darüber läuft das 3D-Bild durch – kein leerer Balken, und Text/Knopf bleiben scharf. */
+  .top,.pwa .top{top:max(8px, calc(env(safe-area-inset-top,0px) * 1.52))!important;left:max(8px, env(safe-area-inset-left,0px))!important;right:max(8px, env(safe-area-inset-right,0px))!important;
+    border-radius:var(--r-outer)!important;padding:6px!important}
+  .tools,.pwa .tools{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.52) + 62px)!important}
+  .axes{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.52) + 64px)}
 }
 </style>
 </head>
