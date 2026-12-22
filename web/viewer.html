@@ -832,7 +832,12 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .panel{left:0!important;right:0!important;bottom:0!important;border-radius:20px 20px 0 0!important;border-bottom:0!important;border-left:0!important;border-right:0!important;
     padding-bottom:env(safe-area-inset-bottom,0px)!important;box-shadow:0 -8px 30px rgba(0,0,0,.35)!important}
   .panel.collapsed{max-height:calc(14px + 48px + var(--pad) + env(safe-area-inset-bottom,0px))}
-  .panel.tall{max-height:calc(100% - 76px - env(safe-area-inset-top,0px))}
+  .panel.tall{max-height:calc(100% - 64px - env(safe-area-inset-top,0px))}
+  /* Kopfleiste: bündig am oberen Rand, reicht unter die Statusleiste */
+  .top,.pwa .top{top:0!important;left:0!important;right:0!important;border-radius:0 0 20px 20px!important;border-top:0!important;border-left:0!important;border-right:0!important;
+    padding:calc(6px + env(safe-area-inset-top,0px)) max(8px, env(safe-area-inset-right,0px)) 8px max(8px, env(safe-area-inset-left,0px))!important;box-shadow:0 8px 30px rgba(0,0,0,.35)!important}
+  .tools,.pwa .tools{top:calc(env(safe-area-inset-top,0px) + 64px)!important}
+  .axes{top:calc(env(safe-area-inset-top,0px) + 66px)}
 }
 </style>
 
