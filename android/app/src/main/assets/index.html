@@ -776,7 +776,7 @@ html,body{font-size:13px}
 .btn-primary{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:transparent!important;box-shadow:none!important;font-weight:700}
 select,.num,input[type="text"],input[type="number"]{border-radius:var(--rad-s)!important;background-color:var(--field)!important;border:1px solid var(--field-line)!important;color:var(--fg);min-height:36px;font-size:13px}
 .seg{background:var(--field);border-radius:calc(var(--rad-s) + 3px);padding:3px;gap:3px}
-.seg .btn{min-height:34px!important;border:0!important;background:transparent!important;color:var(--muted)!important;border-radius:var(--rad-s)!important;font-size:12.5px}
+.seg .btn{min-height:34px!important;border:0!important;background:transparent!important;color:var(--muted)!important;border-radius:var(--rad-s)!important;font-size:12.5px;box-shadow:none!important}
 .seg .btn[aria-pressed="true"]{background:var(--accent)!important;color:var(--accent-ink)!important;font-weight:700}
 .quick .btn{min-height:48px;font-size:13px}
 .quick .btn svg{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;color:var(--accent)!important;border-radius:var(--rad-s)!important;padding:7px!important;width:16px!important;height:16px!important}
@@ -832,6 +832,14 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .tools{top:84px}
 }
 @media (max-width:899px){ .panel{left:max(6px, env(safe-area-inset-left,0px));right:max(6px, env(safe-area-inset-right,0px));bottom:calc(6px + env(safe-area-inset-bottom,0px))} .top{left:max(6px, env(safe-area-inset-left,0px));right:max(6px, env(safe-area-inset-right,0px))} }
+
+/* Handy: Bedienplatte schließt bündig mit dem unteren Bildschirmrand ab (wie ein iOS-Sheet), Inhalt endet über dem Home-Balken */
+@media (max-width:899px){
+  .panel{left:0!important;right:0!important;bottom:0!important;border-radius:20px 20px 0 0!important;border-bottom:0!important;border-left:0!important;border-right:0!important;
+    padding-bottom:env(safe-area-inset-bottom,0px)!important;box-shadow:0 -8px 30px rgba(0,0,0,.35)!important}
+  .panel.collapsed{max-height:calc(14px + 48px + var(--pad) + env(safe-area-inset-bottom,0px))}
+  .panel.tall{max-height:calc(100% - 76px - env(safe-area-inset-top,0px))}
+}
 </style>
 </head>
 <body>
@@ -1134,17 +1142,7 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
     </section>
 
     <section class="pane" id="pane-look" role="tabpanel" aria-labelledby="tab-look" hidden>
-      <header class="pane-head"><h2>Aussehen</h2><p>Design, Farbe, Darstellung und Hintergrund der Ansicht.</p></header>
-      <div class="sec">
-        <h3 class="sec-title">Design</h3>
-        <div class="theme-grid" id="themeGrid" role="radiogroup" aria-label="Design">
-          <button class="theme-card" role="radio" data-theme="lime"><span class="tp tp-lime"><b></b><i></i></span><span>Lime<small>Standard</small></span></button>
-          <button class="theme-card" role="radio" data-theme="bernstein"><span class="tp tp-bernstein"><b></b><i></i></span><span>Bernstein<small>Warm</small></span></button>
-          <button class="theme-card" role="radio" data-theme="aqua"><span class="tp tp-aqua"><b></b><i></i></span><span>Aqua<small>Kühl</small></span></button>
-          <button class="theme-card" role="radio" data-theme="violett"><span class="tp tp-violett"><b></b><i></i></span><span>Violett<small>Nacht</small></span></button>
-          <button class="theme-card" role="radio" data-theme="hell"><span class="tp tp-hell"><b></b><i></i></span><span>Hell<small>Studio</small></span></button>
-        </div>
-      </div>
+      <header class="pane-head"><h2>Aussehen</h2><p>Farbe, Darstellung, Hintergrund und App-Design.</p></header>
       <div class="sec">
         <h3 class="sec-title">Farbe</h3>
         <div class="swatches" id="swatches" role="radiogroup" aria-label="Farbe"></div>
@@ -1174,6 +1172,16 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
           <button class="btn" data-bg="dark" aria-pressed="true">Dunkel</button>
           <button class="btn" data-bg="grey" aria-pressed="false">Grau</button>
           <button class="btn" data-bg="light" aria-pressed="false">Hell</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3 class="sec-title">App-Design</h3>
+        <div class="theme-grid" id="themeGrid" role="radiogroup" aria-label="Design">
+          <button class="theme-card" role="radio" data-theme="lime"><span class="tp tp-lime"><b></b><i></i></span><span>Lime<small>Standard</small></span></button>
+          <button class="theme-card" role="radio" data-theme="bernstein"><span class="tp tp-bernstein"><b></b><i></i></span><span>Bernstein<small>Warm</small></span></button>
+          <button class="theme-card" role="radio" data-theme="aqua"><span class="tp tp-aqua"><b></b><i></i></span><span>Aqua<small>Kühl</small></span></button>
+          <button class="theme-card" role="radio" data-theme="violett"><span class="tp tp-violett"><b></b><i></i></span><span>Violett<small>Nacht</small></span></button>
+          <button class="theme-card" role="radio" data-theme="hell"><span class="tp tp-hell"><b></b><i></i></span><span>Hell<small>Studio</small></span></button>
         </div>
       </div>
     </section>
