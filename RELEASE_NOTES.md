@@ -1,3 +1,3 @@
 <!-- Neuerungen der nächsten Version. Jede Zeile mit „- “ erscheint in der App im Update-Hinweis. -->
-- Kopfleiste und Bedienleiste schließen jetzt bündig mit dem oberen und unteren Bildschirmrand ab
-- Mehr Platz für das 3D-Modell auf dem iPhone
+- iPhone: Dateiname und Öffnen-Knopf oben sind jetzt gestochen scharf (nicht mehr unter der Unschärfe der Statusleiste)
+- Werkzeuge ordnen sich bei wenig Platz sauber 2 × 2 an
