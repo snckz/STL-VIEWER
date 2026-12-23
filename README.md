@@ -120,6 +120,7 @@ node test/zippick.mjs
 node test/snap.mjs
 node test/threemf_parts.mjs
 node test/themes.mjs        # Design-Themen: Auswahl, Speichern, Hintergrund
+node test/tools.mjs        # Werkzeuge: Schnitt, Wandstärke, Fläche, Maß, Teilfarben, Zerschneiden, Zuletzt, GIF, Vergleich, AR
 node test/export_name.mjs
 node test/e2e.mjs . <ordner-fuer-screenshots>
 ```

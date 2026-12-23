@@ -840,6 +840,28 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .tools,.pwa .tools{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 62px)!important}
   .axes{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 64px)}
 }
+
+/* ---- Neue Werkzeuge ---- */
+.size-fit{display:grid;gap:6px;margin-top:4px}
+.size-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+.size-row select{min-width:86px}
+.wide-btn{width:100%;min-height:44px}
+#faceBtn.on{background:var(--accent)!important;color:var(--accent-ink)!important}
+#faceBtn.on svg{background:rgba(0,0,0,.12)!important;color:var(--accent-ink)!important}
+.quick.four{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cutAxis .btn{font-size:11.5px!important;padding:0 4px}
+.gh-btns{display:flex;flex-wrap:wrap;gap:6px}
+.gh-btns .btn{flex:1 1 auto}
+.gh-info{display:grid;gap:6px;padding:10px 12px;border-radius:var(--rad-s);background:var(--field);border:1px solid color-mix(in srgb,#ee55ba 45%,transparent)}
+.gh-info > b{font-size:13px;color:#f07ccb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh-row{display:grid;grid-template-columns:72px 1fr auto;gap:8px;font-size:12.5px;align-items:baseline}
+.gh-row span{color:var(--muted)}.gh-row small{color:var(--muted);font-variant-numeric:tabular-nums}
+.recent{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.recent li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;background:var(--field);border:1px solid var(--field-line);border-radius:var(--rad-s)}
+.rc-open{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:6px;background:none;border:0;color:var(--fg);text-align:left;cursor:pointer;min-width:0}
+.rc-open img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--panel)}
+.rc-text{display:grid;min-width:0}.rc-text b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc-text small{font-size:11.5px;color:var(--muted)}
+#partColorReset{justify-self:start}
 </style>
 
 <div class="app" id="app">
@@ -863,6 +885,7 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
         <span class="lbl">Öffnen</span>
       </label>
       <input type="file" id="fileInput" multiple accept=".stl,.3mf,.obj,.ply,.zip,model/stl,model/3mf,model/obj,application/sla,application/vnd.ms-pki.stl,application/vnd.ms-package.3dmanufacturing-3dmodel+xml,application/zip,application/x-zip-compressed,application/octet-stream" hidden>
+      <input type="file" id="ghostInput" accept=".stl,.3mf,.obj,.ply,.zip,model/stl,model/3mf,model/obj,application/sla,application/vnd.ms-pki.stl,application/octet-stream" hidden aria-hidden="true" tabindex="-1">
       <input type="file" id="addInput" multiple accept=".stl,.3mf,.obj,.ply,.zip,model/stl,model/3mf,model/obj,application/sla,application/vnd.ms-pki.stl,application/vnd.ms-package.3dmanufacturing-3dmodel+xml,application/zip,application/x-zip-compressed,application/octet-stream" hidden>
     </header>
 
@@ -942,6 +965,8 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
           <button class="menu-item" id="expStl"><span class="mi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span><span><b>STL-Datei</b><small>Für jeden Slicer – alle Teile in einer Datei</small></span></button>
           <button class="menu-item" id="exp3mf"><span class="mi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></span><span><b>3MF-Datei</b><small>Für Bambu Studio, Orca &amp; Prusa – Teile bleiben einzeln</small></span></button>
           <button class="menu-item" id="shot"><span class="mi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Bild der Ansicht</b><small>Als PNG speichern oder teilen</small></span></button>
+          <button class="menu-item" id="expGif"><span class="mi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><span><b>360°-Animation</b><small>Modell dreht sich einmal – als GIF für WhatsApp & Co.</small></span></button>
+          <button class="menu-item" id="expAr" hidden><span class="mi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5z"/></svg></span><span><b>In AR ansehen</b><small>Mit der Kamera in Originalgröße auf den Tisch stellen</small></span></button>
         </div>
         <div class="exp-ready" id="expReady" hidden>
           <label class="file-pill name-field" for="expName">
@@ -1012,6 +1037,21 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
         <ul class="parts" id="partsList"></ul>
         <p class="note">Tippe ein Teil an, um es auszuwählen. Doppeltippen zoomt darauf.</p>
       </div>
+      <div class="sec" id="ghostSec">
+        <h3 class="sec-title">Versionen vergleichen</h3>
+        <p class="note">Lege eine zweite Fassung halbtransparent (pink) über dein Modell und sieh die Unterschiede.</p>
+        <div class="gh-info" id="ghostInfo" hidden><b id="ghostName"></b><div id="ghostRows"></div></div>
+        <div class="gh-btns">
+          <button class="btn" id="ghostPick">Mit anderer Version vergleichen</button>
+          <button class="btn" id="ghostToggle" hidden>Ausblenden</button>
+          <button class="btn" id="ghostClear" hidden>Beenden</button>
+        </div>
+      </div>
+      <div class="sec" id="recentSec" hidden>
+        <h3 class="sec-title">Zuletzt geöffnet</h3>
+        <ul class="recent" id="recentList"></ul>
+        <p class="note">Bleibt nur auf diesem Gerät gespeichert – auch ohne Internet.</p>
+      </div>
       <details class="more">
         <summary>Weitere Details</summary>
         <dl class="kv">
@@ -1038,8 +1078,9 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
       <p class="note tip" id="editHint" hidden>Tippe im 3D-Fenster ein Teil an, um nur dieses zu drehen oder zu verschieben.</p>
       <div class="sec">
         <h3 class="sec-title">Drehen</h3>
-        <div class="quick">
+        <div class="quick three">
           <button class="btn" id="layFlat" title="Größte ebene Fläche nach unten aufs Druckbett"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16h12l-2-8H8z"/></svg>Flach hinlegen</button>
+          <button class="btn" id="faceBtn" aria-pressed="false" title="Fläche im 3D-Fenster antippen – sie kommt nach unten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 16.5 12 12l8 4.5" stroke-opacity=".45"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/></svg>Fläche antippen</button>
           <button class="btn" id="rotReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Zurücksetzen</button>
         </div>
         <div class="rot-list">
@@ -1081,6 +1122,21 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
           <button class="btn" data-scale="200">200 %</button>
           <button class="btn" data-scale="2540" title="Modell wurde in Zoll exportiert">Zoll → mm</button>
         </div>
+        <div class="size-fit">
+          <label class="label" for="sizeMm">Auf Maß bringen</label>
+          <div class="size-row">
+            <select id="sizeAxis" aria-label="Maß"><option value="2">Höhe</option><option value="0">Breite</option><option value="1">Tiefe</option></select>
+            <input class="num" type="number" id="sizeMm" min="0.1" step="any" inputmode="decimal" placeholder="mm" aria-label="Maß in Millimetern">
+            <button class="btn btn-primary" id="sizeGo">Übernehmen</button>
+          </div>
+        </div>
+      </div>
+      <div class="sec">
+        <div class="sec-head"><h3 class="sec-title"><label for="cutH">Zerschneiden</label></h3><output id="cutOut">–</output></div>
+        <p class="note" id="cutTarget">Geschnitten wird das ganze Modell</p>
+        <input type="range" id="cutH" min="0" max="1000" value="500" aria-label="Schnitthöhe">
+        <div class="switches"><label class="switch"><span>Schnittebene zeigen<small>Zu große Teile waagrecht teilen – beide Hälften bekommen eine geschlossene Schnittfläche</small></span><input type="checkbox" id="cutPrev"></label></div>
+        <button class="btn btn-primary wide-btn" id="cutGo">Hier zerschneiden</button>
       </div>
     </section>
 
@@ -1097,6 +1153,16 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
       <div class="sec">
         <h3 class="sec-title">Druck-Check</h3>
         <ul class="checks" id="checks"></ul>
+      </div>
+      <div class="sec">
+        <div class="sec-head"><h3 class="sec-title">Wandstärke</h3><output id="thickOut">aus</output></div>
+        <div class="switches"><label class="switch"><span>Dünne Stellen zeigen<small id="thickNote">Färbt Stellen rot, die zu dünn zum Drucken sind.</small></span><input type="checkbox" id="optThick"></label></div>
+        <div class="seg" id="thickThr" role="group" aria-label="Mindest-Wandstärke">
+          <button class="btn" data-thr="0.4" aria-pressed="false">0,4 mm</button>
+          <button class="btn" data-thr="0.8" aria-pressed="true">0,8 mm</button>
+          <button class="btn" data-thr="1.2" aria-pressed="false">1,2 mm</button>
+          <button class="btn" data-thr="2" aria-pressed="false">2 mm</button>
+        </div>
       </div>
       <div class="sec">
         <h3 class="sec-title">Drucker &amp; Material</h3>
@@ -1144,7 +1210,9 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
       <header class="pane-head"><h2>Aussehen</h2><p>Farbe, Darstellung, Hintergrund und App-Design.</p></header>
       <div class="sec">
         <h3 class="sec-title">Farbe</h3>
+        <p class="note" id="colorTarget">Gilt für das ganze Modell</p>
         <div class="swatches" id="swatches" role="radiogroup" aria-label="Farbe"></div>
+        <button class="btn mini" id="partColorReset" hidden>Teil wieder in Modellfarbe</button>
         <div class="range">
           <div class="range-head"><label for="gloss">Glanz</label><output id="glossOut">40 %</output></div>
           <input type="range" id="gloss" min="0" max="100" value="40">
@@ -1162,8 +1230,13 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
       </div>
       <div class="sec">
         <div class="sec-head"><h3 class="sec-title"><label for="clip">Schnittansicht</label></h3><output id="clipOut">aus</output></div>
-        <input type="range" id="clip" min="0" max="1000" value="1000">
-        <p class="note">Schneidet das Modell in der Höhe auf, um ins Innere zu schauen.</p>
+        <div class="seg" id="cutAxis" role="group" aria-label="Schnittrichtung">
+          <button class="btn" data-axis="0" aria-pressed="false">X · von der Seite</button>
+          <button class="btn" data-axis="1" aria-pressed="false">Y · von vorne</button>
+          <button class="btn" data-axis="2" aria-pressed="true">Z · von oben</button>
+        </div>
+        <input type="range" id="clip" min="0" max="1000" value="1000" aria-label="Schnittposition">
+        <p class="note">Schneidet das Modell auf, um ins Innere zu schauen – Wandstärken und Hohlräume werden sichtbar.</p>
       </div>
       <div class="sec">
         <h3 class="sec-title">Hintergrund</h3>
@@ -1229,25 +1302,29 @@ function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shad
   for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name; u[name] = gl.getUniformLocation(p, name); }
   return { p, u }; }
 
+let bufCol, ghostVAO, ghostPos, ghostNor, planeVAO, planeBuf;
 let meshProg, lineProg, shProg, meshVAO, bufPos, bufNor, bedVAO, bedBuf, measVAO, measBuf, shVAO, shBuf;
 const MESH_VS = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol;
 uniform mat4 uVP; uniform float uScale; uniform mat3 uRot; uniform vec3 uOff;
-out vec3 vNor; out vec3 vPos; out vec3 vBar;
-void main(){ vec3 p = (uRot * aPos + uOff) * uScale; vPos = p; vNor = uRot * aNor; int k = gl_VertexID % 3; vBar = vec3(k == 0, k == 1, k == 2); gl_Position = uVP * vec4(p, 1.0); }`;
+out vec3 vNor; out vec3 vPos; out vec3 vBar; out vec3 vCol;
+void main(){ vec3 p = (uRot * aPos + uOff) * uScale; vPos = p; vNor = uRot * aNor; vCol = aCol; int k = gl_VertexID % 3; vBar = vec3(k == 0, k == 1, k == 2); gl_Position = uVP * vec4(p, 1.0); }`;
 const MESH_FS = `#version 300 es
 precision highp float;
-in vec3 vNor; in vec3 vPos; in vec3 vBar;
+in vec3 vNor; in vec3 vPos; in vec3 vBar; in vec3 vCol;
+uniform int uHeat; uniform vec4 uPlane; uniform float uAlpha;
 uniform vec3 uColor; uniform vec3 uEye; uniform vec3 uKey; uniform vec3 uFill; uniform float uGloss; uniform float uClip; uniform int uSel; uniform vec3 uSelColor;
 uniform int uWire; uniform int uOver; uniform int uOut; uniform float uLayerH; uniform vec3 uAccent;
 out vec4 o;
 void main(){
   if (vPos.z > uClip) discard;
+  if (dot(vPos, uPlane.xyz) > uPlane.w) discard;   /* Schnittansicht in X, Y oder Z */
+  bool cut = uClip < 1e8 || uPlane.w < 1e8;
   vec3 n = normalize(vNor);
   vec3 V = normalize(uEye - vPos);
   bool back = !gl_FrontFacing;
   if (back) n = -n;
-  vec3 base = uColor;
+  vec3 base = uHeat == 1 ? vCol : uColor;   /* Wandstärke: Farbe je Dreieck */
   if (uSel == 1) base = mix(base, uSelColor, 0.85);   /* ausgewähltes Teil */
   if (uOver == 1 && n.z < -0.7071 && vPos.z > 0.3) base = mix(base, vec3(0.94,0.27,0.22), 0.85);
   if (uOut == 1) base = mix(base, vec3(0.94,0.35,0.3), 0.35);
@@ -1261,7 +1338,7 @@ void main(){
   float spec = pow(max(dot(n, H), 0.0), shin) * mix(0.06, 0.75, uGloss) + pow(max(dot(n, normalize(L2 + V)), 0.0), shin) * mix(0.02, 0.2, uGloss);
   float rim = pow(1.0 - dv, 3.0) * 0.22;
   vec3 c = base * (amb + 0.66 * d1 + 0.32 * d2 + 0.12 * dv) + spec + rim * vec3(0.85, 0.9, 1.0);
-  if (back && uClip < 1e8) c = vec3(0.52,0.58,0.68) * (0.35 + 0.45 * d2);   /* Schnittfläche (nur bei aktivem Schnitt) */
+  if (back && cut) c = vec3(0.52,0.58,0.68) * (0.35 + 0.45 * d2);   /* Schnittfläche (nur bei aktivem Schnitt) */
   if (uLayerH > 0.0) {   /* Druckvorschau: Schichtlinien, oberste Schicht hervorgehoben */
     float t = vPos.z / uLayerH; float fw = fwidth(t);
     float d = min(fract(t), 1.0 - fract(t));
@@ -1275,7 +1352,7 @@ void main(){
     float e = 1.0 - min(min(a.x, a.y), a.z);
     c = mix(c, c * 0.25, e * 0.85);
   }
-  o = vec4(pow(c, vec3(1.0/1.12)), 1.0);
+  o = vec4(pow(c, vec3(1.0/1.12)) * uAlpha, uAlpha);   /* uAlpha < 1: Vergleichsmodell, vormultipliert */
 }`;
 
 const SH_VS = `#version 300 es
@@ -1303,6 +1380,16 @@ function initGL() {
   meshVAO = gl.createVertexArray(); bufPos = gl.createBuffer(); bufNor = gl.createBuffer();
   gl.bindVertexArray(meshVAO);
   [[bufPos,0],[bufNor,1]].forEach(([b,l]) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); });
+  bufCol = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);   // nur bei Wandstärke aktiv
+  gl.bindVertexArray(null);
+  ghostVAO = gl.createVertexArray(); ghostPos = gl.createBuffer(); ghostNor = gl.createBuffer();   // Vergleichsmodell
+  gl.bindVertexArray(ghostVAO);
+  [[ghostPos,0],[ghostNor,1]].forEach(([b,l]) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); });
+  gl.bindVertexArray(null);
+  planeVAO = gl.createVertexArray(); planeBuf = gl.createBuffer();   // Vorschau der Schnittebene
+  gl.bindVertexArray(planeVAO); gl.bindBuffer(gl.ARRAY_BUFFER, planeBuf);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
   gl.bindVertexArray(null);
   bedVAO = gl.createVertexArray(); bedBuf = gl.createBuffer();
   gl.bindVertexArray(bedVAO); gl.bindBuffer(gl.ARRAY_BUFFER, bedBuf);
@@ -1321,6 +1408,7 @@ canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); glLost 
 canvas.addEventListener("webglcontextrestored", () => {
   glLost = false; initGL(); buildBed();
   if (state.mesh) { gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.bufferData(gl.ARRAY_BUFFER, state.mesh.pos, gl.STATIC_DRAW); uploadNormals(); }
+  if (typeof restoreExtras === "function") restoreExtras();
   state.dirty = true;
 });
 
@@ -1864,17 +1952,33 @@ function draw() {
     gl.uniform3fv(u.uColor, srgbToLin(state.color)); gl.uniform3fv(u.uEye, e); gl.uniform1f(u.uGloss, state.gloss);
     gl.uniform3fv(u.uKey, key); gl.uniform3fv(u.uFill, fill);
     gl.uniform1f(u.uClip, Number.isFinite(state.clipZ) ? state.clipZ : 1e9);
+    gl.uniform4fv(u.uPlane, cutPlane()); gl.uniform1f(u.uAlpha, 1);
+    const heatOn = heat.on && heat.pos === m.pos; gl.uniform1i(u.uHeat, heatOn ? 1 : 0);
     gl.uniform1f(u.uLayerH, state.layerPreview ? est.layerH * 1 : 0); gl.uniform3fv(u.uAccent, accentRGB());
     gl.uniform1i(u.uWire, state.wire ? 1 : 0); gl.uniform1i(u.uOver, state.overhang ? 1 : 0); gl.uniform1i(u.uOut, (state.bed && !fitsBed()) ? 1 : 0);
     gl.bindVertexArray(meshVAO);
-    const sp = selectedPart();
-    if (sp) {
-      const a = sp.start / 3, b = sp.end / 3, n = m.triCount * 3;
-      gl.uniform1i(u.uSel, 0); if (a > 0) gl.drawArrays(gl.TRIANGLES, 0, a); if (b < n) gl.drawArrays(gl.TRIANGLES, b, n - b);
-      gl.uniform1i(u.uSel, 1); gl.uniform3fv(u.uSelColor, srgbToLin(selColor()));
-      if (state.dragOff) gl.uniform3fv(u.uOff, [0, 1, 2].map(k => state.live.off[k] + state.dragOff[k]));
-      gl.drawArrays(gl.TRIANGLES, a, b - a);
+    if (heatOn) gl.enableVertexAttribArray(2); else { gl.disableVertexAttribArray(2); gl.vertexAttrib3f(2, 0, 0, 0); }
+    const sp = selectedPart(), base = srgbToLin(state.color);
+    const colored = m.parts && m.parts.some(p => p.color);
+    if (sp || colored) {   // Teil für Teil: eigene Farbe bzw. Auswahl
+      const parts = m.parts && m.parts.length ? m.parts : [{ start: 0, end: m.pos.length }];
+      gl.uniform3fv(u.uSelColor, srgbToLin(selColor()));
+      for (const pt of parts) {
+        const isSel = pt === sp;
+        gl.uniform3fv(u.uColor, pt.color ? srgbToLin(pt.color) : base); gl.uniform1i(u.uSel, isSel ? 1 : 0);
+        gl.uniform3fv(u.uOff, isSel && state.dragOff ? [0, 1, 2].map(k => state.live.off[k] + state.dragOff[k]) : state.live.off);
+        gl.drawArrays(gl.TRIANGLES, pt.start / 3, (pt.end - pt.start) / 3);
+      }
+      gl.uniform3fv(u.uOff, state.live.off);
     } else { gl.uniform1i(u.uSel, 0); gl.drawArrays(gl.TRIANGLES, 0, m.triCount * 3); }
+    gl.disableVertexAttribArray(2); gl.vertexAttrib3f(2, 0, 0, 0);
+    if (ghost.pos && ghost.show) {   // Vergleich: zweite Version halbtransparent darüber
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.uniformMatrix3fv(u.uRot, true, I3); gl.uniform3fv(u.uOff, [0, 0, 0]); gl.uniform1i(u.uSel, 0); gl.uniform1i(u.uHeat, 0);
+      gl.uniform3fv(u.uColor, srgbToLin([0.93, 0.33, 0.73])); gl.uniform1f(u.uAlpha, 0.42);
+      gl.bindVertexArray(ghostVAO); gl.drawArrays(gl.TRIANGLES, 0, ghost.pos.length / 3);
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(u.uAlpha, 1);
+    }
   }
   // Transparente Flächen: Farbe vormultipliert, damit sie über dem CSS-Hintergrund richtig erscheinen
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -1887,6 +1991,7 @@ function draw() {
     gl.useProgram(lineProg.p); gl.uniformMatrix4fv(lineProg.u.uVP, false, vp);
     gl.bindVertexArray(bedVAO); gl.drawArrays(gl.LINES, 0, bedLineCount);
   }
+  if (cutPrev.on && m) drawCutPreview(vp);
   gl.depthMask(true); gl.disable(gl.BLEND);
   drawMeasure(vp);
   gl.bindVertexArray(null);
@@ -2021,6 +2126,7 @@ function updatePartsUI() {
   // Platte: Kopie / Anordnen / Entfernen
   const canCopy = !!m && (sp || !multi);
   $("dupBtn").disabled = !canCopy; $("arrangeBtn").disabled = !multi; $("delBtn").disabled = !sp;
+  if (typeof syncColorTarget === "function") { syncColorTarget(); syncCutTool(); }
   $("plateHint").textContent = !multi ? "„Kopie“ legt das Modell ein zweites Mal auf die Platte."
     : sp ? "Ziehe das markierte Teil im 3D-Fenster mit dem Finger, um es zu verschieben."
     : "Tippe ein Teil an – dann kannst du es verschieben, kopieren oder entfernen.";
@@ -2067,6 +2173,7 @@ function endPointer(e) {
   if (e.type === "pointerup" && moved < 8 && pointers.size === 0) {
     const now = performance.now();
     if (state.measure.on) { addMeasurePoint(snapMeasure(e.clientX, e.clientY)); return; }
+    if (faceMode) { faceTap(e.clientX, e.clientY); return; }
     const hit = multiPart() ? pickPart(e.clientX, e.clientY) : -1;
     if (now - lastTap < 320) { lastTap = 0; if (hit >= 0) { selectPart(hit); focusPart(hit); } else fitView(); }   // Doppeltippen: auf das Teil zoomen
     else { lastTap = now; if (multiPart()) selectPart(hit); }   // Tippen: Teil auswählen, ins Leere: Auswahl aufheben
@@ -2385,6 +2492,7 @@ function setMesh(pos, parts, keepScale, opt = {}) {
   if (Number.isInteger(opt.sel) && opt.sel >= 0 && opt.sel < parts.length && parts.length > 1) state.sel = opt.sel;
   clearMeasure(); uploadMesh(); resetLayerView(); updateInfo(); syncRotUI();
   if (!opt.keepView) fitView("iso");
+  if (typeof heatStale === "function") { heatStale(); syncGhostUI(); }
 }
 /* Quellen laden: [{ name, size, read: async () => ArrayBuffer }]. add = zu den vorhandenen Modellen hinzufügen. */
 async function loadSources(sources, add) {
@@ -2394,7 +2502,7 @@ async function loadSources(sources, add) {
   if (sources.reduce((n, f) => n + (f.size || 0), 0) > 400 * 1048576) { showToast("Zusammen sind die Dateien größer als 400 MB – bitte weniger auf einmal öffnen."); return; }
   showLoading(true, sources.length > 1 ? "Lese 1 von " + sources.length + " …" : "Modell wird gelesen …");
   await new Promise(r => setTimeout(r, 30));
-  const blocks = [], failed = []; let cancelled = 0; lastZip.next = null;
+  const blocks = [], failed = []; let cancelled = 0, recentBuf = null; lastZip.next = null;
   try {
     const cur = state.mesh;
     if (add && cur && !cur.demo) blocks.push({ pos: cur.pos, parts: cur.parts.map(p => ({ ...p })) });
@@ -2403,7 +2511,8 @@ async function loadSources(sources, add) {
       if (sources.length > 1) showLoading(true, "Lese " + (i + 1) + " von " + sources.length + ": " + src.name);
       await new Promise(r => setTimeout(r, 0));
       try {
-        const items = await parseSource(await src.read(), src.name, 0, src.zipOpts || {});
+        const raw = await src.read(); if (sources.length === 1 && !add) recentBuf = raw;   // für „Zuletzt geöffnet“
+        const items = await parseSource(raw, src.name, 0, src.zipOpts || {});
         for (const it of items) {
           if (!it.parsed.pos.length) continue;
           const sub = it.parsed.parts;
@@ -2424,6 +2533,7 @@ async function loadSources(sources, add) {
     showLoading(true, "Netz wird analysiert …"); await new Promise(r => setTimeout(r, 16));
     const { pos, parts } = blocks.length === 1 ? { pos: blocks[0].pos, parts: blocks[0].parts } : combineBlocks(blocks);
     setMesh(pos, parts, add && cur && !cur.demo);
+    if (recentBuf && !sources[0].noRecent) rememberFile(sources[0].name, recentBuf);
     if (lastZip.next) lastZip.cur = lastZip.next; else if (!add) lastZip.cur = null;
     updateZipRow();
     if (failed.length) showToast("Nicht lesbar und übersprungen: " + failed.join(", "));
@@ -2674,6 +2784,7 @@ function updateInfo() {
       c.addEventListener("click", (e) => { if (e.target === b) return; selectPart(i); focusPart(i); });
       const ic = document.createElement("span"); ic.className = "p-ico"; ic.setAttribute("aria-hidden", "true");
       ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>';
+      if (p.color) { ic.style.background = rgbToHex(p.color); ic.style.color = (p.color[0] * 0.3 + p.color[1] * 0.59 + p.color[2] * 0.11) > 0.55 ? "#111" : "#fff"; }
       c.append(ic, n, meta, b); li.append(c, del); ul.appendChild(li);
       // Beim Löschen das Teil über seine Kennung neu suchen – der Index kann sich inzwischen geändert haben
       partRowDetach.push(G.attachSwipeRow(li, { content: c, action: del, onDelete: () => { const k = state.mesh && state.mesh.parts ? state.mesh.parts.findIndex(x => x.uid === p.uid) : -1; if (k >= 0) removePart(k); } }));
@@ -3127,7 +3238,10 @@ COLORS.forEach(([name, hex]) => { const b = document.createElement("button"); b.
 const custom = document.createElement("label"); custom.className = "sw custom"; custom.title = "Eigene Farbe"; custom.setAttribute("aria-label", "Eigene Farbe wählen");
 custom.innerHTML = '<input type="color" id="customColor" aria-label="Eigene Farbe">'; swWrap.appendChild(custom);
 $("customColor").addEventListener("input", (e) => setColor(e.target.value));
-function setColor(hex) { state.color = hexToRgb(hex); const cur = rgbToHex(state.color);
+function setColor(hex, init) {
+  const sp = !init && typeof colorTarget === "function" ? colorTarget() : null;
+  if (sp) { sp.color = hexToRgb(hex); syncColorTarget(); updateInfo(); state.dirty = true; return; }   // nur dieses Teil
+  state.color = hexToRgb(hex); const cur = rgbToHex(state.color);
   swWrap.querySelectorAll(".sw[role=radio]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.hex === cur)));
   $("customColor").value = cur; state.dirty = true; persist(); }
 $("gloss").value = Math.round(state.gloss * 100); $("glossOut").textContent = $("gloss").value + " %";
@@ -3155,10 +3269,8 @@ function setBg(bg) { state.bg = bg; $("stage").dataset.bg = bg; document.body.da
 const bindSwitch = (id, key, after) => $(id).addEventListener("change", (e) => { state[key] = e.target.checked; if (after) after(); state.dirty = true; });
 bindSwitch("optWire", "wire"); bindSwitch("optSmooth", "smooth", uploadNormals); bindSwitch("optOverhang", "overhang");
 bindSwitch("optBed", "bed"); bindSwitch("optOrtho", "ortho");
-$("clip").addEventListener("input", (e) => { const m = state.mesh; const f = e.target.value / 1000;
-  state.clipZ = f >= 1 || !m ? Infinity : m.max[2] * state.scale * f; state.layerPreview = false;
-  $("clipOut").textContent = Number.isFinite(state.clipZ) ? fmtNum(state.clipZ, 1) + " mm" : "aus";
-  $("layerSlider").value = $("layerSlider").max; $("layerOut").textContent = "alle Schichten"; state.dirty = true; });
+$("clip").addEventListener("input", (e) => { cut.f = e.target.value / 1000; state.clipZ = Infinity; state.layerPreview = false;
+  syncCutUI(); $("layerSlider").value = $("layerSlider").max; $("layerOut").textContent = "alle Schichten"; state.dirty = true; });
 // Ansicht-Menü (Blickrichtung, Zoom, automatisch drehen)
 function closeViewMenu(focusBtn) { if ($("viewMenu").hidden) return; $("viewMenu").hidden = true; $("viewMenuBtn").setAttribute("aria-expanded", "false"); if (focusBtn) $("viewMenuBtn").focus(); }
 $("viewMenuBtn").addEventListener("click", (e) => { e.stopPropagation(); const open = $("viewMenu").hidden; $("viewMenu").hidden = !open; $("viewMenuBtn").setAttribute("aria-expanded", String(open)); hideHint(); });
@@ -3576,14 +3688,14 @@ function updateLayerView() {
   }
   const zBuild = n * est.layerH;   // Bauhöhe inkl. Stützen (Resin); das Modell beginnt erst bei zOffset
   state.layerPreview = true; state.clipZ = zBuild - est.zOffset;
-  $("clip").value = 1000; $("clipOut").textContent = "aus";
+  $("clip").value = 1000; cut.f = 1; $("clipOut").textContent = "aus";
   const tl = est.cum ? est.cum[Math.max(0, n - 1)] : 0;
   $("layerOut").textContent = "Schicht " + fmtInt(n) + " / " + fmtInt(N) + " · " + fmtNum(zBuild, 2) + " mm" + (zBuild <= est.zOffset ? " (Stützen)" : "") + " · nach ≈ " + fmtDuration(tl);
   state.dirty = true;
 }
 $("layerSlider").addEventListener("input", updateLayerView);
 function resetLayerView() {
-  state.clipZ = Infinity; state.layerPreview = false; $("clip").value = 1000; $("clipOut").textContent = "aus";
+  state.clipZ = Infinity; state.layerPreview = false; $("clip").value = 1000; if (typeof cut !== "undefined") cut.f = 1; $("clipOut").textContent = "aus";
   $("layerSlider").value = $("layerSlider").max; $("layerOut").textContent = "alle Schichten";
 }
 
@@ -3764,10 +3876,16 @@ async function build3MF() {
   const add = (t) => { buf += t; if (buf.length > 1 << 20) flush(); };
   add('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n'
     + '<metadata name="Application">3D Viewer</metadata>\n<resources>\n');
+  const colorsUsed = parts.some(pt => pt.color), palette = [];   // Teilfarben → Basismaterialien (Bambu Studio, Orca, Prusa lesen die Anzeigefarbe)
+  if (colorsUsed) {
+    parts.forEach(pt => { const hx = rgbToHex(pt.color || state.color).toUpperCase(); if (!palette.includes(hx)) palette.push(hx); });
+    add('<basematerials id="' + (parts.length + 1) + '">\n' + palette.map((hx, i) => '<base name="Farbe ' + (i + 1) + '" displaycolor="' + hx + 'FF"/>\n').join("") + '</basematerials>\n');
+  }
   const local = m.vid ? new Int32Array(m.uniqueVerts).fill(-1) : null;
   for (let k = 0; k < parts.length; k++) {
     const pt = parts[k];
-    add('<object id="' + (k + 1) + '" name="' + xmlEsc(pt.name) + '" type="model"><mesh><vertices>\n');
+    const mat = colorsUsed ? ' pid="' + (parts.length + 1) + '" pindex="' + palette.indexOf(rgbToHex(pt.color || state.color).toUpperCase()) + '"' : "";
+    add('<object id="' + (k + 1) + '" name="' + xmlEsc(pt.name) + '" type="model"' + mat + '><mesh><vertices>\n');
     const tri = []; let nv = 0; const used = [];
     for (let i = pt.start; i < pt.end; i += 3) {
       let idx;
@@ -3839,12 +3957,12 @@ function resetExport() {
   if (exp && exp.url) URL.revokeObjectURL(exp.url);
   exp = null; $("expChoices").hidden = false; $("expReady").hidden = true; $("expTitle").textContent = "Exportieren & teilen";
   $("expSub").textContent = "Die Platte so, wie du sie siehst – mit Drehung, Position und Größe.";
-  ["expStl", "exp3mf", "shot"].forEach(id => ($(id).disabled = false));
+  ["expStl", "exp3mf", "shot", "expGif", "expAr"].forEach(id => ($(id).disabled = false));
 }
 function closeExport() { G.closeSheet($("expBackdrop"), () => { if ($("expBackdrop").hidden) resetExport(); }); }
 async function makeExport(kind) {
   const m = state.mesh; if (!m) return;
-  ["expStl", "exp3mf", "shot"].forEach(id => ($(id).disabled = true));
+  ["expStl", "exp3mf", "shot", "expGif", "expAr"].forEach(id => ($(id).disabled = true));
   $("expSub").textContent = "Datei wird erstellt …";
   const gen = ++expGen;
   await tick(); await new Promise(r => requestAnimationFrame(() => r()));
@@ -4104,8 +4222,538 @@ G.attachSheetDrag($("expDialog"), closeExport);
 G.attachSheetDrag($("zipDialog"), () => closeZip(false));
 G.attachSheetDrag($("updDialog"), hideUpdate);
 
+/* =====================================================================
+   Werkzeuge: Schnittansicht (X/Y/Z), Wandstärke, Fläche antippen, Maß, Teilfarben, Zerschneiden,
+   Zuletzt geöffnet, 360°-GIF, Versionsvergleich, AR (iPhone Quick Look)
+   ===================================================================== */
+
+/* ---------- Schnittansicht in X, Y oder Z ---------- */
+const cut = { axis: 2, f: 1 };
+function cutPlane() {   // Ebene im Weltraum (mm): Punkte mit dot(p, n) > w werden ausgeblendet
+  const m = state.mesh; if (!m || cut.f >= 1) return [0, 0, 1, 1e9];
+  const k = cut.axis, s = state.scale, lo = m.min[k] * s, hi = m.max[k] * s, n = [0, 0, 0];
+  // die zur Kamera zeigende Hälfte wegschneiden, damit man von außen ins Innere sieht (Z: immer von oben)
+  const toCam = k === 2 || eye()[k] >= (lo + hi) / 2;
+  const w = toCam ? lo + (hi - lo) * cut.f : hi - (hi - lo) * cut.f; n[k] = toCam ? 1 : -1;
+  return [n[0], n[1], n[2], toCam ? w : -w];
+}
+function syncCutUI() {
+  const pl = cutPlane();
+  $("clipOut").textContent = pl[3] < 1e8 ? "XYZ"[cut.axis] + " = " + fmtNum(pl[3] * pl[cut.axis], 1) + " mm" : "aus";
+  document.querySelectorAll("#cutAxis .btn").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.axis === cut.axis)));
+}
+
+/* ---------- Wandstärke ---------- */
+const heat = { on: false, pos: null, thick: null, thr: 0.8, busy: 0 };
+// Hüllkörper-Baum über alle Dreiecke (für Strahltests); Knoten: [minx,miny,minz,maxx,maxy,maxz, links|erstes, rechts|anzahl, blatt]
+function buildBVH(p) {
+  const n = p.length / 9, idx = new Uint32Array(n), cx = new Float32Array(n), cy = new Float32Array(n), cz = new Float32Array(n);
+  for (let t = 0; t < n; t++) { const i = t * 9; idx[t] = t; cx[t] = (p[i] + p[i+3] + p[i+6]) / 3; cy[t] = (p[i+1] + p[i+4] + p[i+7]) / 3; cz[t] = (p[i+2] + p[i+5] + p[i+8]) / 3; }
+  const nodes = []; const stack = [[0, n, -1, 0]];
+  while (stack.length) {
+    const [a, b, parent, side] = stack.pop();
+    let mnx = Infinity, mny = Infinity, mnz = Infinity, mxx = -Infinity, mxy = -Infinity, mxz = -Infinity;
+    for (let q = a; q < b; q++) { const i = idx[q] * 9; for (let v = 0; v < 9; v += 3) { const x = p[i+v], y = p[i+v+1], z = p[i+v+2];
+      if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; if (z < mnz) mnz = z; if (z > mxz) mxz = z; } }
+    const id = nodes.length; nodes.push([mnx, mny, mnz, mxx, mxy, mxz, a, b - a, 1]);
+    if (parent >= 0) nodes[parent][side ? 7 : 6] = id;
+    if (b - a <= 6) continue;
+    const ex = mxx - mnx, ey = mxy - mny, ez = mxz - mnz, c = ex >= ey && ex >= ez ? cx : ey >= ez ? cy : cz;
+    const sub = Array.from(idx.subarray(a, b)).sort((u, v) => c[u] - c[v]); idx.set(sub, a);
+    const mid = (a + b) >> 1; nodes[id][8] = 0;
+    stack.push([mid, b, id, 1], [a, mid, id, 0]);
+  }
+  return { nodes, idx };
+}
+// nächster Treffer entlang eines Strahls (ohne das eigene Dreieck), Abstand oder Infinity
+function rayHit(bvh, p, o, d, skip, tmax) {
+  const { nodes, idx } = bvh, st = [0]; let best = tmax;
+  const ix = 1 / d[0], iy = 1 / d[1], iz = 1 / d[2];
+  while (st.length) {
+    const nd = nodes[st.pop()];
+    let t0 = (nd[0] - o[0]) * ix, t1 = (nd[3] - o[0]) * ix; if (t0 > t1) [t0, t1] = [t1, t0];
+    let u0 = (nd[1] - o[1]) * iy, u1 = (nd[4] - o[1]) * iy; if (u0 > u1) [u0, u1] = [u1, u0];
+    let w0 = (nd[2] - o[2]) * iz, w1 = (nd[5] - o[2]) * iz; if (w0 > w1) [w0, w1] = [w1, w0];
+    const lo = Math.max(t0, u0, w0, 0), hi = Math.min(t1, u1, w1, best);
+    if (lo > hi) continue;
+    if (!nd[8]) { st.push(nd[6], nd[7]); continue; }
+    for (let q = nd[6], e = nd[6] + nd[7]; q < e; q++) {
+      const t = idx[q]; if (t === skip) continue; const i = t * 9;
+      const ax = p[i], ay = p[i+1], az = p[i+2], e1x = p[i+3]-ax, e1y = p[i+4]-ay, e1z = p[i+5]-az, e2x = p[i+6]-ax, e2y = p[i+7]-ay, e2z = p[i+8]-az;
+      const px = d[1]*e2z - d[2]*e2y, py = d[2]*e2x - d[0]*e2z, pz = d[0]*e2y - d[1]*e2x, det = e1x*px + e1y*py + e1z*pz;
+      if (det > -1e-14 && det < 1e-14) continue;
+      const inv = 1 / det, tx = o[0]-ax, ty = o[1]-ay, tz = o[2]-az, uu = (tx*px + ty*py + tz*pz) * inv; if (uu < 0 || uu > 1) continue;
+      const qx = ty*e1z - tz*e1y, qy = tz*e1x - tx*e1z, qz = tx*e1y - ty*e1x, vv = (d[0]*qx + d[1]*qy + d[2]*qz) * inv; if (vv < 0 || uu + vv > 1) continue;
+      const tt = (e2x*qx + e2y*qy + e2z*qz) * inv; if (tt > 1e-7 && tt < best) best = tt;
+    }
+  }
+  return best;
+}
+async function computeThickness() {
+  const m = state.mesh; if (!m) return;
+  const job = ++heat.busy, p = m.pos, n = p.length / 9;
+  if (n > 1500000) { showToast("Das Modell ist für die Wandstärken-Prüfung zu groß (über 1,5 Mio. Dreiecke)."); $("optThick").checked = false; return; }
+  $("thickOut").textContent = "wird berechnet …"; await tick();
+  const bvh = buildBVH(p); const th = new Float32Array(n), cap = 50 / state.scale;   // über 50 mm interessiert nicht
+  let t0 = performance.now();
+  for (let t = 0; t < n; t++) {
+    const i = t * 9, ax = p[i], ay = p[i+1], az = p[i+2];
+    const ux = p[i+3]-ax, uy = p[i+4]-ay, uz = p[i+5]-az, vx = p[i+6]-ax, vy = p[i+7]-ay, vz = p[i+8]-az;
+    let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx; const l = Math.hypot(nx, ny, nz);
+    if (!l) { th[t] = Infinity; continue; }
+    nx /= l; ny /= l; nz /= l;
+    const o = [(ax + p[i+3] + p[i+6]) / 3, (ay + p[i+4] + p[i+7]) / 3, (az + p[i+5] + p[i+8]) / 3];
+    th[t] = rayHit(bvh, p, o, [-nx || 1e-12, -ny || 1e-12, -nz || 1e-12], t, cap);   // nach innen bis zur Gegenwand
+    if ((t & 4095) === 0 && performance.now() - t0 > 30) {
+      $("thickOut").textContent = "wird berechnet … " + Math.round(t / n * 100) + " %"; await tick(); t0 = performance.now();
+      if (job !== heat.busy || state.mesh !== m) return;
+    }
+  }
+  heat.thick = th; heat.pos = p; colorThickness();
+}
+function colorThickness() {
+  const m = state.mesh, th = heat.thick; if (!m || !th || heat.pos !== m.pos) return;
+  const s = state.scale, thr = heat.thr, col = new Float32Array(th.length * 9), b = srgbToLin(state.color);
+  let thinA = 0, allA = 0; const p = m.pos;
+  const red = srgbToLin([0.94, 0.27, 0.22]), yel = srgbToLin([0.98, 0.75, 0.2]), grey = b.map(v => v * 0.55 + 0.12);
+  for (let t = 0; t < th.length; t++) {
+    const d = th[t] * s, i = t * 9;
+    const ux = p[i+3]-p[i], uy = p[i+4]-p[i+1], uz = p[i+5]-p[i+2], vx = p[i+6]-p[i], vy = p[i+7]-p[i+1], vz = p[i+8]-p[i+2];
+    const a = Math.hypot(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx); allA += a;
+    const c = d < thr ? red : d < thr * 2 ? yel : grey; if (d < thr) thinA += a;
+    for (let v = 0; v < 9; v += 3) { col[i+v] = c[0]; col[i+v+1] = c[1]; col[i+v+2] = c[2]; }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.bufferData(gl.ARRAY_BUFFER, col, gl.STATIC_DRAW);
+  const pct = allA ? thinA / allA * 100 : 0;
+  $("thickOut").textContent = pct < 0.05 ? "keine dünnen Stellen" : fmtNum(pct, pct < 10 ? 1 : 0) + " % zu dünn";
+  $("thickNote").textContent = pct < 0.05 ? "Alle Wände sind mindestens " + fmtNum(thr, 1) + " mm dick – gut druckbar."
+    : "Rot: dünner als " + fmtNum(thr, 1) + " mm – kann beim Druck fehlen oder brechen. Gelb: knapp (unter " + fmtNum(thr * 2, 1) + " mm).";
+  heat.on = true; state.dirty = true;
+}
+function setThick(on) {
+  $("optThick").checked = on; heat.on = false; state.dirty = true;
+  if (!on) { heat.busy++; $("thickOut").textContent = "aus"; $("thickNote").textContent = "Färbt Stellen rot, die zu dünn zum Drucken sind."; return; }
+  if (heat.thick && heat.pos === (state.mesh && state.mesh.pos)) colorThickness(); else computeThickness();
+}
+function heatStale() {   // Modell geändert (neues Netz): Prüfung neu starten, falls sie an ist
+  if (!$("optThick").checked) return;
+  const m = state.mesh;
+  if (m && heat.pos === m.pos && heat.thick && heat.thick.length === m.pos.length / 9) colorThickness();
+  else { heat.thick = null; computeThickness(); }
+}
+
+/* ---------- Fläche antippen → nach unten drehen ---------- */
+let faceMode = false;
+function alignDown(n) {
+  const target = [0, 0, -1], c = dot(n, target);
+  if (c > 0.999999) return I3.slice();
+  if (c < -0.999999) return [1,0,0, 0,-1,0, 0,0,-1];
+  const v = cross(n, target), k = 1 / (1 + c);
+  return [v[0]*v[0]*k + c, v[0]*v[1]*k - v[2], v[0]*v[2]*k + v[1], v[1]*v[0]*k + v[2], v[1]*v[1]*k + c, v[1]*v[2]*k - v[0], v[2]*v[0]*k - v[1], v[2]*v[1]*k + v[0], v[2]*v[2]*k + c];
+}
+function setFaceMode(on) {
+  faceMode = on; $("faceBtn").setAttribute("aria-pressed", String(on)); $("faceBtn").classList.toggle("on", on);
+  if (on) { if (state.measure.on) setMeasure(false); showToast("Tippe im 3D-Fenster die Fläche an, die unten auf dem Druckbett liegen soll.", "info"); }
+}
+function faceTap(x, y) {
+  const h = hitTest(x, y); setFaceMode(false);
+  if (!h) { showToast("Daneben – tippe direkt auf eine Fläche des Modells."); return; }
+  if (multiPart() && h.part >= 0 && h.part !== state.sel) selectPart(h.part);
+  const p = state.mesh.pos, i = h.tri;
+  const ux = p[i+3]-p[i], uy = p[i+4]-p[i+1], uz = p[i+5]-p[i+2], vx = p[i+6]-p[i], vy = p[i+7]-p[i+1], vz = p[i+8]-p[i+2];
+  const n = norm([uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx]);
+  const t = rotTarget(), pt = selectedPart();
+  t.base = mul3(alignDown(n), mul3(eulerMatrix(t.rot), t.base)); t.rot = [0, 0, 0]; syncRotUI(); applyOrientation();
+  showToast((pt ? "„" + pt.name + "“: " : "") + "Die angetippte Fläche liegt jetzt unten.", "info");
+}
+
+/* ---------- Auf Maß bringen ---------- */
+function fitToSize() {
+  const m = state.mesh; if (!m) return;
+  const k = +$("sizeAxis").value, want = parseFloat(String($("sizeMm").value).replace(",", "."));
+  const raw = m.max[k] - m.min[k];
+  if (!(want > 0) || !(raw > 0)) { showToast("Bitte ein Maß in Millimetern eingeben."); return; }
+  setScale(want / raw * 100);
+  showToast(["Breite", "Tiefe", "Höhe"][k] + " ist jetzt " + fmtNum(want, 1) + " mm.", "info");
+}
+
+/* ---------- Farbe pro Teil ---------- */
+function colorTarget() { return selectedPart(); }
+function syncColorTarget() {
+  const sp = colorTarget(), el = $("colorTarget"); if (!el) return;
+  el.textContent = sp ? "Gilt für das Teil „" + sp.name + "“" : multiPart() ? "Gilt für alle Teile ohne eigene Farbe – tippe ein Teil an, um es einzeln zu färben" : "Gilt für das ganze Modell";
+  $("partColorReset").hidden = !(sp && sp.color);
+  const cur = rgbToHex(sp && sp.color ? sp.color : state.color);
+  swWrap.querySelectorAll(".sw[role=radio]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.hex === cur)));
+  $("customColor").value = cur;
+}
+
+/* ---------- Zerschneiden (waagrecht) ---------- */
+const cutPrev = { on: false, z: 0 };
+function cutRange() { const pt = selectedPart(), m = state.mesh; return pt ? { a: pt.start, b: pt.end, pt } : { a: 0, b: m.pos.length, pt: null }; }
+function syncCutTool() {
+  const m = state.mesh; if (!m) return;
+  const { a, b, pt } = cutRange(), { mn, mx } = bbox(m.pos, a, b), f = $("cutH").value / 1000, s = state.scale;
+  cutPrev.z = mn[2] + (mx[2] - mn[2]) * f; cutPrev.box = { mn, mx };
+  $("cutOut").textContent = fmtNum(cutPrev.z * s, 1) + " mm";
+  $("cutTarget").textContent = pt ? "Geschnitten wird das Teil „" + pt.name + "“" : multiPart() ? "Geschnitten werden alle Teile" : "Geschnitten wird das ganze Modell";
+  state.dirty = true;
+}
+function drawCutPreview(vp) {
+  const s = state.scale, b = cutPrev.box; if (!b) return;
+  const pad = Math.max(b.mx[0] - b.mn[0], b.mx[1] - b.mn[1]) * 0.12, z = cutPrev.z * s;
+  const x0 = (b.mn[0] - pad) * s, x1 = (b.mx[0] + pad) * s, y0 = (b.mn[1] - pad) * s, y1 = (b.mx[1] + pad) * s;
+  const [r, g, bl] = accentRGB(), A = [r, g, bl, 0.22], E = [r, g, bl, 0.9];
+  const v = [x0,y0,z,...A, x1,y0,z,...A, x1,y1,z,...A, x0,y0,z,...A, x1,y1,z,...A, x0,y1,z,...A,
+             x0,y0,z,...E, x1,y0,z,...E, x1,y0,z,...E, x1,y1,z,...E, x1,y1,z,...E, x0,y1,z,...E, x0,y1,z,...E, x0,y0,z,...E];
+  gl.useProgram(lineProg.p); gl.uniformMatrix4fv(lineProg.u.uVP, false, vp); gl.uniform1f(lineProg.u.uPtSize, 1); gl.uniform1i(lineProg.u.uRound, 0);
+  gl.bindVertexArray(planeVAO); gl.bindBuffer(gl.ARRAY_BUFFER, planeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, 6); gl.drawArrays(gl.LINES, 6, 8);
+}
+// Dreiecke [a,b) an z schneiden; liefert { lo, hi } (Float32Arrays) mit geschlossenen Schnittflächen
+function sliceMesh(p, a, b, z) {
+  const lo = [], hi = [], segs = [];
+  const put = (arr, A, B, C) => arr.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]);
+  const lerp = (A, B) => { const t = (z - A[2]) / (B[2] - A[2]); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, z]; };
+  for (let i = a; i < b; i += 9) {
+    const V = [[p[i], p[i+1], p[i+2]], [p[i+3], p[i+4], p[i+5]], [p[i+6], p[i+7], p[i+8]]];
+    const up = V.map(v => v[2] > z), nUp = up[0] + up[1] + up[2];
+    if (nUp === 0) { put(lo, ...V); continue; }
+    if (nUp === 3) { put(hi, ...V); continue; }
+    // einzelner Punkt auf einer Seite: Dreieck in 1 + 2 Dreiecke teilen, Reihenfolge (Umlaufsinn) beibehalten
+    const lone = nUp === 1 ? up.indexOf(true) : up.indexOf(false);
+    const A = V[lone], B = V[(lone + 1) % 3], C = V[(lone + 2) % 3], P = lerp(A, B), Q = lerp(A, C);
+    const single = nUp === 1 ? hi : lo, pair = nUp === 1 ? lo : hi;
+    put(single, A, P, Q); put(pair, P, B, C); put(pair, P, C, Q);
+    segs.push(nUp === 1 ? [Q, P] : [P, Q]);   // Strecke so, dass die untere Kappe von oben gesehen gegen den Uhrzeigersinn läuft
+  }
+  // Strecken zu geschlossenen Ringen verbinden
+  const key = (q) => Math.round(q[0] * 1e4) + "," + Math.round(q[1] * 1e4);
+  const from = new Map(); segs.forEach((sg, k) => { const kk = key(sg[0]); if (!from.has(kk)) from.set(kk, []); from.get(kk).push(k); });
+  const used = new Uint8Array(segs.length), loops = []; let open = 0;
+  for (let k = 0; k < segs.length; k++) {
+    if (used[k]) continue;
+    const loop = [], startKey = key(segs[k][0]); let cur = k, closed = false;
+    for (;;) {
+      used[cur] = 1; loop.push(segs[cur][0]);
+      const endKey = key(segs[cur][1]);
+      if (endKey === startKey) { closed = true; break; }
+      const nx = (from.get(endKey) || []).find(j => !used[j]); if (nx === undefined) break; cur = nx;
+    }
+    if (closed && loop.length >= 3) loops.push(loop); else open++;
+  }
+  // Ringe einordnen: Außenrand (gerade Schachtelungstiefe) mit Löchern darin
+  const area = (L) => { let s = 0; for (let i = 0; i < L.length; i++) { const A = L[i], B = L[(i + 1) % L.length]; s += A[0] * B[1] - B[0] * A[1]; } return s / 2; };
+  const inside = (q, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const A = L[i], B = L[j]; if ((A[1] > q[1]) !== (B[1] > q[1]) && q[0] < (B[0] - A[0]) * (q[1] - A[1]) / (B[1] - A[1]) + A[0]) c = !c; } return c; };
+  const rings = loops.map(L => { const ar = area(L); return { L: ar < 0 ? L.slice().reverse() : L, a: Math.abs(ar) }; }).filter(r => r.a > 1e-9).sort((x, y) => y.a - x.a);
+  rings.forEach((r, i) => { r.depth = 0; r.parent = -1; for (let j = 0; j < i; j++) if (inside(r.L[0], rings[j].L)) { r.depth++; if (r.parent < 0 || rings[j].a < rings[r.parent].a) r.parent = j; } });
+  for (let i = 0; i < rings.length; i++) {
+    const r = rings[i]; if (r.depth % 2) continue;
+    let poly = r.L.slice();
+    const holes = rings.filter(h => h.depth === r.depth + 1 && rings[h.parent] === r).map(h => h.L.slice().reverse());   // Löcher im Uhrzeigersinn
+    holes.sort((x, y) => Math.max(...y.map(q => q[0])) - Math.max(...x.map(q => q[0])));
+    for (const h of holes) poly = bridgeHole(poly, h);
+    for (const [A, B, C] of earClip(poly)) { lo.push(A[0], A[1], z, B[0], B[1], z, C[0], C[1], z); hi.push(A[0], A[1], z, C[0], C[1], z, B[0], B[1], z); }
+  }
+  return { lo: new Float32Array(lo), hi: new Float32Array(hi), open };
+}
+// Loch über eine Brücke mit dem Außenrand verbinden (rechtester Lochpunkt → sichtbarer Randpunkt)
+function bridgeHole(poly, hole) {
+  let hi = 0; for (let i = 1; i < hole.length; i++) if (hole[i][0] > hole[hi][0]) hi = i;
+  const H = hole[hi]; let best = -1, bd = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const P = poly[i]; if (P[0] < H[0]) continue;
+    const d = (P[0] - H[0]) ** 2 + (P[1] - H[1]) ** 2; if (d >= bd) continue;
+    let ok = true;
+    for (const L of [poly, hole]) for (let j = 0; j < L.length && ok; j++) { const A = L[j], B = L[(j + 1) % L.length];
+      if (A === P || B === P || A === H || B === H) continue; if (segX(H, P, A, B)) ok = false; }
+    if (ok) { bd = d; best = i; }
+  }
+  if (best < 0) for (let i = 0; i < poly.length; i++) { const d = (poly[i][0] - H[0]) ** 2 + (poly[i][1] - H[1]) ** 2; if (d < bd) { bd = d; best = i; } }
+  const hr = hole.slice(hi).concat(hole.slice(0, hi));
+  return poly.slice(0, best + 1).concat(hr, [hr[0], poly[best]], poly.slice(best + 1));
+}
+function segX(a, b, c, d) {
+  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+// Ohren abschneiden (Polygon gegen den Uhrzeigersinn)
+function earClip(poly) {
+  const V = poly.slice(), out = [];
+  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inTri = (p, a, b, c) => cr(a, b, p) > 1e-12 && cr(b, c, p) > 1e-12 && cr(c, a, p) > 1e-12;
+  let guard = 0;
+  while (V.length > 3 && guard++ < 1e6) {
+    let cut = false;
+    for (let i = 0; i < V.length; i++) {
+      const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length];
+      if (cr(a, b, c) <= 1e-14) continue;
+      let ear = true; for (const q of V) { if (q === a || q === b || q === c) continue; if (inTri(q, a, b, c)) { ear = false; break; } }
+      if (!ear) continue;
+      out.push([a, b, c]); V.splice(i, 1); cut = true; break;
+    }
+    if (!cut) { for (let i = 1; i < V.length - 1; i++) out.push([V[0], V[i], V[i + 1]]); return out; }   // Rest als Fächer (entartete Fälle)
+  }
+  if (V.length === 3) out.push([V[0], V[1], V[2]]);
+  return out;
+}
+async function doCut() {
+  const m = state.mesh; if (!m) return;
+  finishMove();
+  const { a, b, pt } = cutRange(), z = cutPrev.z, { mn, mx } = bbox(m.pos, a, b);
+  if (z <= mn[2] + 1e-4 || z >= mx[2] - 1e-4) { showToast("Die Schnitthöhe liegt außerhalb des Modells."); return; }
+  showLoading(true, "Modell wird geschnitten …"); await tick();
+  try {
+    const targets = pt ? [pt] : (m.parts && m.parts.length ? m.parts : [{ name: m.name, fmt: m.fmt, start: 0, end: m.pos.length }]);
+    const blocks = []; let open = 0, cutCount = 0;
+    const p = m.pos;
+    for (const t of (m.parts && m.parts.length ? m.parts : targets)) {
+      const isT = targets.includes(t) || !pt;
+      const src = p.slice(t.start, t.end), meta = { ...t }; delete meta.uid; delete meta.rot; delete meta.base; delete meta.R;
+      if (!isT) { blocks.push({ pos: src, parts: [{ ...meta, start: 0, end: src.length }] }); continue; }
+      const r = sliceMesh(src, 0, src.length, z); open += r.open;
+      if (!r.lo.length || !r.hi.length) { blocks.push({ pos: src, parts: [{ ...meta, start: 0, end: src.length }] }); continue; }
+      cutCount++;
+      for (let i = 2; i < r.hi.length; i += 3) r.hi[i] -= z;   // obere Hälfte mit der Schnittfläche nach unten aufs Bett
+      blocks.push({ pos: r.lo, parts: [{ ...meta, name: t.name + " · unten", start: 0, end: r.lo.length }] });
+      blocks.push({ pos: r.hi, parts: [{ ...meta, name: t.name + " · oben", start: 0, end: r.hi.length }] });
+    }
+    if (!cutCount) { showToast("An dieser Höhe gibt es nichts zu schneiden."); return; }
+    const { pos, parts } = combineBlocks(blocks, true);
+    setMesh(pos, parts, true, { keepView: false });
+    cutPrev.on = false; $("cutPrev").checked = false;
+    showToast(open ? "Geschnitten – das Netz hatte Lücken, die Schnittfläche ist evtl. nicht ganz geschlossen." : "Geschnitten: " + cutCount * 2 + " Teile mit geschlossenen Schnittflächen liegen nebeneinander auf der Platte.", open ? undefined : "info");
+  } catch (e) { console.warn(e); showToast(e instanceof RangeError ? "Zu wenig Speicher zum Schneiden." : "Das Modell ließ sich nicht schneiden."); }
+  finally { showLoading(false); }
+}
+
+/* ---------- Zuletzt geöffnet (IndexedDB, nur auf diesem Gerät) ---------- */
+const recentDB = (() => {
+  const open = () => new Promise((res, rej) => { const r = indexedDB.open("3dv-recent", 1); r.onupgradeneeded = () => r.result.createObjectStore("f", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const run = async (mode, fn) => { const db = await open(); try { return await new Promise((res, rej) => { const t = db.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); } finally { db.close(); } };
+  return { all: () => run("readonly", s => s.getAll()), put: (v) => run("readwrite", s => s.put(v)), del: (id) => run("readwrite", s => s.delete(id)) };
+})();
+const RECENT_MAX = 8, RECENT_BYTES = 60 * 1048576;
+async function rememberFile(name, buf) {
+  try {
+    if (!buf || buf.byteLength > RECENT_BYTES || typeof indexedDB === "undefined") return;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const id = name + "|" + buf.byteLength, thumb = makeThumb();
+    await recentDB.put({ id, name, size: buf.byteLength, time: Date.now(), blob: new Blob([buf]), thumb });
+    const list = (await recentDB.all()).sort((a, b) => b.time - a.time);
+    for (const old of list.slice(RECENT_MAX)) await recentDB.del(old.id);
+    renderRecent();
+  } catch (e) { console.warn(e); }
+}
+function makeThumb() {
+  try {
+    state.centered = true; draw(); state.centered = false;
+    const W = 112, H = 112, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), sw = canvas.width, sh = canvas.height, side = Math.min(sw, sh) * 0.8;
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--field").trim() || "#2a2b2f"; g.fillRect(0, 0, W, H);
+    g.drawImage(canvas, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, W, H); draw();
+    return cv.toDataURL("image/jpeg", 0.8);
+  } catch (_) { return ""; }
+}
+async function renderRecent() {
+  const ul = $("recentList"); if (!ul) return;
+  let list = []; try { list = (await recentDB.all()).sort((a, b) => b.time - a.time); } catch (_) {}
+  $("recentSec").hidden = !list.length; ul.textContent = "";
+  for (const f of list) {
+    const li = document.createElement("li"), btn = document.createElement("button"), x = document.createElement("button");
+    btn.type = "button"; btn.className = "rc-open";
+    const img = document.createElement("img"); img.alt = ""; if (f.thumb) img.src = f.thumb;
+    const t = document.createElement("span"); t.className = "rc-text";
+    const n = document.createElement("b"); n.textContent = f.name;
+    const d = document.createElement("small"); d.textContent = new Date(f.time).toLocaleDateString("de-AT", { day: "numeric", month: "short" }) + " · " + fmtBytes(f.size);
+    t.append(n, d); btn.append(img, t);
+    btn.addEventListener("click", async () => { try { const buf = await f.blob.arrayBuffer(); await loadBuffer(buf, f.name, f.size); } catch (e) { console.warn(e); showToast("Die Datei ließ sich nicht mehr öffnen."); } });
+    x.type = "button"; x.className = "p-x"; x.textContent = "×"; x.setAttribute("aria-label", f.name + " aus der Liste entfernen");
+    x.addEventListener("click", async () => { try { await recentDB.del(f.id); } catch (_) {} renderRecent(); });
+    li.append(btn, x); ul.appendChild(li);
+  }
+}
+
+/* ---------- 360°-Animation als GIF ---------- */
+function gifEncode(frames, W, H, delayCs) {   // frames: Uint8Array-Indizes, gemeinsame Palette (256 Farben)
+  const out = []; const w8 = (b) => out.push(b & 255), w16 = (v) => { w8(v); w8(v >> 8); };
+  const str = (t) => { for (const ch of t) w8(ch.charCodeAt(0)); };
+  return (palette) => {
+    str("GIF89a"); w16(W); w16(H); w8(0xF7); w8(0); w8(0);
+    for (let i = 0; i < 256; i++) { w8(palette[i * 3]); w8(palette[i * 3 + 1]); w8(palette[i * 3 + 2]); }
+    w8(0x21); w8(0xFF); w8(11); str("NETSCAPE2.0"); w8(3); w8(1); w16(0); w8(0);   // Endlosschleife
+    for (const px of frames) {
+      w8(0x21); w8(0xF9); w8(4); w8(0); w16(delayCs); w8(0); w8(0);
+      w8(0x2C); w16(0); w16(0); w16(W); w16(H); w8(0);
+      lzw(px, 8, out);
+    }
+    w8(0x3B); return new Uint8Array(out);
+  };
+}
+function lzw(px, minSize, out) {
+  out.push(minSize); const clear = 1 << minSize, eoi = clear + 1;
+  let size = minSize + 1, next = eoi + 1, dict = new Map(), buf = 0, bits = 0; const block = [];
+  const emit = (code) => { buf |= code << bits; bits += size; while (bits >= 8) { block.push(buf & 255); buf >>= 8; bits -= 8; if (block.length === 255) { out.push(255, ...block); block.length = 0; } } };
+  emit(clear); let prefix = px[0];
+  for (let i = 1; i < px.length; i++) {
+    const k = px[i], key = prefix * 256 + k, hit = dict.get(key);
+    if (hit !== undefined) { prefix = hit; continue; }
+    emit(prefix);
+    if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; }
+    else { emit(clear); dict = new Map(); size = minSize + 1; next = eoi + 1; }
+    prefix = k;
+  }
+  emit(prefix); emit(eoi); if (bits > 0) block.push(buf & 255);
+  if (block.length) out.push(block.length, ...block);
+  out.push(0);
+}
+async function make360Gif() {
+  const m = state.mesh; if (!m) return;
+  const N = 36, S = 360, c = state.cam, theta0 = c.theta, spin = state.spin; state.spin = false;
+  const cv = document.createElement("canvas"); cv.width = S; cv.height = S; const g = cv.getContext("2d", { willReadFrequently: true });
+  const bgA = getComputedStyle($("stage")).backgroundImage; const st = getComputedStyle(document.documentElement);
+  const grad = g.createRadialGradient(S / 2, S * 0.45, 0, S / 2, S * 0.45, S * 0.75);
+  const stops = state.bg === "light" ? ["#f6f7f8", "#d6d8db"] : state.bg === "grey" ? ["#5d6066", "#3b3d41"] : [st.getPropertyValue("--stage-a").trim() || "#26272a", st.getPropertyValue("--stage-b").trim() || "#151618"];
+  grad.addColorStop(0, stops[0]); grad.addColorStop(1, stops[1]);
+  const frames = [];
+  try {
+    for (let f = 0; f < N; f++) {
+      c.theta = theta0 + f / N * Math.PI * 2; state.centered = true; draw(); state.centered = false;
+      const sw = canvas.width, sh = canvas.height, side = Math.min(sw, sh);
+      g.fillStyle = grad; g.fillRect(0, 0, S, S); g.drawImage(canvas, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, S, S);
+      frames.push(g.getImageData(0, 0, S, S).data.slice());
+      if (f % 6 === 5) { $("expSub").textContent = "Animation wird erstellt … " + Math.round(f / N * 100) + " %"; await tick(); }
+    }
+  } finally { c.theta = theta0; state.spin = spin; state.dirty = true; }
+  // gemeinsame Palette: häufigste Farben (5 Bit je Kanal), Rest auf den nächsten Eintrag
+  const hist = new Map();
+  for (const d of frames) for (let i = 0; i < d.length; i += 16) { const k = (d[i] >> 3) << 10 | (d[i+1] >> 3) << 5 | (d[i+2] >> 3); hist.set(k, (hist.get(k) || 0) + 1); }
+  const top = [...hist.entries()].sort((a, b) => b[1] - a[1]).slice(0, 256).map(e => e[0]);
+  const pal = new Uint8Array(768); top.forEach((k, i) => { pal[i*3] = ((k >> 10) & 31) * 8 + 4; pal[i*3+1] = ((k >> 5) & 31) * 8 + 4; pal[i*3+2] = (k & 31) * 8 + 4; });
+  const cache = new Int16Array(32768).fill(-1);
+  const nearest = (k) => { let c0 = cache[k]; if (c0 >= 0) return c0; const r = ((k >> 10) & 31) * 8 + 4, gg = ((k >> 5) & 31) * 8 + 4, b = (k & 31) * 8 + 4; let bi = 0, bd = Infinity;
+    for (let i = 0; i < top.length; i++) { const dr = pal[i*3] - r, dg = pal[i*3+1] - gg, db = pal[i*3+2] - b, d = dr*dr*2 + dg*dg*4 + db*db*3; if (d < bd) { bd = d; bi = i; } } return cache[k] = bi; };
+  const idx = frames.map(d => { const o = new Uint8Array(S * S); for (let i = 0, j = 0; i < d.length; i += 4, j++) o[j] = nearest((d[i] >> 3) << 10 | (d[i+1] >> 3) << 5 | (d[i+2] >> 3)); return o; });
+  await tick();
+  return new Blob([gifEncode(idx, S, S, 8)(pal)], { type: "image/gif" });
+}
+
+/* ---------- Versionsvergleich ---------- */
+const ghost = { pos: null, show: true, name: "", info: null };
+async function loadGhost(file) {
+  const m = state.mesh; if (!m || !file) return;
+  showLoading(true, "Vergleichsversion wird gelesen …"); await tick();
+  try {
+    const items = await parseSource(await file.arrayBuffer(), file.name, 0, {});
+    const parts = items.filter(it => it.parsed.pos.length); if (!parts.length) throw new Error("leer");
+    const total = parts.reduce((n, it) => n + it.parsed.pos.length, 0), pos = new Float32Array(total); let o = 0;
+    for (const it of parts) { pos.set(it.parsed.pos, o); o += it.parsed.pos.length; }
+    // gleiche Lage wie das aktuelle Modell: Mitte in X/Y übereinander, beide stehen auf dem Bett
+    const g = bbox(pos), s = state.scale, c = [(m.min[0] + m.max[0]) / 2, (m.min[1] + m.max[1]) / 2];
+    for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i] - (g.mn[0] + g.mx[0]) / 2 + c[0]) * s; pos[i+1] = (pos[i+1] - (g.mn[1] + g.mx[1]) / 2 + c[1]) * s; pos[i+2] = (pos[i+2] - g.mn[2] + m.min[2]) * s; }
+    ghost.pos = pos; ghost.name = file.name; ghost.show = true;
+    gl.bindBuffer(gl.ARRAY_BUFFER, ghostPos); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, ghostNor); gl.bufferData(gl.ARRAY_BUFFER, faceNormals(pos), gl.STATIC_DRAW);
+    let vol = 0; for (let i = 0; i < pos.length; i += 9) vol += dot([pos[i], pos[i+1], pos[i+2]], cross([pos[i+3], pos[i+4], pos[i+5]], [pos[i+6], pos[i+7], pos[i+8]])) / 6;
+    const gb = bbox(pos);
+    ghost.info = { size: [0, 1, 2].map(k => gb.mx[k] - gb.mn[k]), vol: Math.abs(vol) / 1000, tris: pos.length / 9 };
+    syncGhostUI(); state.dirty = true;
+  } catch (e) { console.warn(e); showToast("Die Vergleichsdatei ließ sich nicht lesen."); }
+  finally { showLoading(false); }
+}
+function clearGhost() { ghost.pos = null; ghost.info = null; syncGhostUI(); state.dirty = true; }
+function syncGhostUI() {
+  const on = !!ghost.pos; $("ghostInfo").hidden = !on; $("ghostClear").hidden = !on; $("ghostToggle").hidden = !on;
+  $("ghostPick").textContent = on ? "Andere Version wählen" : "Mit anderer Version vergleichen";
+  if (!on) return;
+  const m = state.mesh, s = state.scale, cur = [0, 1, 2].map(k => (m.max[k] - m.min[k]) * s), g = ghost.info;
+  const d = (a, b, u, dec = 1) => { const v = b - a; return (Math.abs(v) < Math.pow(10, -dec) / 2 ? "gleich" : (v > 0 ? "+" : "−") + fmtNum(Math.abs(v), dec) + " " + u); };
+  const curVol = (m.vol || 0) * s * s * s / 1000;
+  $("ghostName").textContent = ghost.name;
+  $("ghostRows").innerHTML = "";
+  [["Breite", cur[0], g.size[0], "mm"], ["Tiefe", cur[1], g.size[1], "mm"], ["Höhe", cur[2], g.size[2], "mm"], ["Volumen", curVol, g.vol, "cm³"], ["Dreiecke", m.triCount, g.tris, "", 0]].forEach(([l, a, b, u, dec]) => {
+    const tr = document.createElement("div"); tr.className = "gh-row";
+    tr.innerHTML = "<span></span><b></b><small></small>"; tr.children[0].textContent = l;
+    tr.children[1].textContent = (dec === 0 ? fmtInt(b) : fmtNum(b, 1)) + (u ? " " + u : ""); tr.children[2].textContent = dec === 0 ? (b === a ? "gleich" : (b > a ? "+" : "−") + fmtInt(Math.abs(b - a))) : d(a, b, u, 1);
+    $("ghostRows").appendChild(tr);
+  });
+  $("ghostToggle").textContent = ghost.show ? "Ausblenden" : "Einblenden";
+}
+
+/* ---------- AR auf dem iPhone (USDZ für AR Quick Look) ---------- */
+const arSupported = (() => { try { return document.createElement("a").relList.supports("ar"); } catch (_) { return false; } })();
+function buildUSDZ() {
+  const m = state.mesh, p = m.pos, s = state.scale;
+  const parts = m.parts && m.parts.length ? m.parts : [{ name: m.name, start: 0, end: p.length }];
+  const { mn, mx } = bbox(p), cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
+  let usda = '#usda 1.0\n(\n  defaultPrim = "Root"\n  metersPerUnit = 0.001\n  upAxis = "Z"\n)\ndef Xform "Root"\n{\n';
+  parts.forEach((pt, k) => {
+    const col = pt.color || state.color, keyMap = new Map(), pts = [], ids = [];
+    for (let i = pt.start; i < pt.end; i += 3) {
+      const x = (p[i] - cx) * s, y = (p[i+1] - cy) * s, z = (p[i+2] - mn[2]) * s, kk = x.toFixed(3) + "," + y.toFixed(3) + "," + z.toFixed(3);
+      let id = keyMap.get(kk); if (id === undefined) { id = pts.length; keyMap.set(kk, id); pts.push("(" + kk + ")"); } ids.push(id);
+    }
+    const n = ids.length / 3;
+    usda += `  def Mesh "Teil_${k}"\n  {\n    rel material:binding = </Root/Mat_${k}>\n    int[] faceVertexCounts = [${new Array(n).fill(3).join(",")}]\n    int[] faceVertexIndices = [${ids.join(",")}]\n    point3f[] points = [${pts.join(",")}]\n    uniform token subdivisionScheme = "none"\n    double3 xformOp:translate = (0, 0, 0)\n    uniform token[] xformOpOrder = ["xformOp:translate"]\n  }\n`;
+    usda += `  def Material "Mat_${k}"\n  {\n    token outputs:surface.connect = </Root/Mat_${k}/Surface.outputs:surface>\n    def Shader "Surface"\n    {\n      uniform token info:id = "UsdPreviewSurface"\n      color3f inputs:diffuseColor = (${col.map(v => v.toFixed(4)).join(", ")})\n      float inputs:roughness = ${(1 - state.gloss * 0.8).toFixed(2)}\n      float inputs:metallic = 0\n      token outputs:surface\n    }\n  }\n`;
+  });
+  usda += "}\n";
+  // USDZ = unkomprimiertes ZIP, jede Datei auf 64 Byte ausgerichtet
+  const enc = new TextEncoder(), data = enc.encode(usda), name = enc.encode("model.usda");
+  const headLen = 30 + name.length, pad = (64 - (headLen + 4) % 64) % 64, extraLen = 4 + pad;
+  const crc = crc32(data), loc = new Uint8Array(30 + name.length + extraLen), dv = new DataView(loc.buffer);
+  dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(8, 0, true); dv.setUint32(14, crc, true);
+  dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true); dv.setUint16(26, name.length, true); dv.setUint16(28, extraLen, true);
+  loc.set(name, 30); const ex = 30 + name.length; dv.setUint16(ex, 0x1986, true); dv.setUint16(ex + 2, pad, true);
+  const cen = new Uint8Array(46 + name.length), cv = new DataView(cen.buffer);
+  cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true);
+  cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, 0, true); cen.set(name, 46);
+  const end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, 1, true); ev.setUint16(10, 1, true); ev.setUint32(12, cen.length, true); ev.setUint32(16, loc.length + data.length, true);
+  return new Blob([loc, data, cen, end], { type: "model/vnd.usdz+zip" });
+}
+function openAR() {
+  const m = state.mesh; if (!m) return;
+  if (m.triCount > 600000) { showToast("Für die AR-Ansicht ist das Modell zu groß (über 600.000 Dreiecke)."); return; }
+  const url = URL.createObjectURL(buildUSDZ()), a = document.createElement("a");
+  a.rel = "ar"; a.href = url; a.appendChild(document.createElement("img")); document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
+}
+
+/* ---------- Verdrahtung ---------- */
+document.querySelectorAll("#cutAxis .btn").forEach(b => b.addEventListener("click", () => { cut.axis = +b.dataset.axis; if (cut.f >= 1) { cut.f = 0.5; $("clip").value = 500; } syncCutUI(); state.dirty = true; }));
+$("optThick").addEventListener("change", (e) => setThick(e.target.checked));
+document.querySelectorAll("#thickThr .btn").forEach(b => b.addEventListener("click", () => { heat.thr = +b.dataset.thr;
+  document.querySelectorAll("#thickThr .btn").forEach(x => x.setAttribute("aria-pressed", String(x === b))); if ($("optThick").checked) setThick(true); }));
+$("faceBtn").addEventListener("click", () => setFaceMode(!faceMode));
+$("sizeGo").addEventListener("click", fitToSize);
+$("sizeMm").addEventListener("keydown", (e) => { if (e.key === "Enter") fitToSize(); });
+$("sizeAxis").addEventListener("change", () => { const m = state.mesh; if (m) { const k = +$("sizeAxis").value; $("sizeMm").value = fmtNum((m.max[k] - m.min[k]) * state.scale, 1).replace(/\./g, ""); } });
+$("partColorReset").addEventListener("click", () => { const sp = colorTarget(); if (sp) { delete sp.color; syncColorTarget(); updateInfo(); state.dirty = true; } });
+$("cutPrev").addEventListener("change", (e) => { cutPrev.on = e.target.checked; syncCutTool(); });
+$("cutH").addEventListener("input", () => { if (!cutPrev.on) { cutPrev.on = true; $("cutPrev").checked = true; } syncCutTool(); });
+$("cutGo").addEventListener("click", doCut);
+$("ghostPick").addEventListener("click", () => $("ghostInput").click());
+$("ghostInput").addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) loadGhost(f); });
+$("ghostClear").addEventListener("click", clearGhost);
+$("ghostToggle").addEventListener("click", () => { ghost.show = !ghost.show; syncGhostUI(); state.dirty = true; });
+$("expGif").addEventListener("click", async () => {
+  const gen = ++expGen; ["expStl", "exp3mf", "shot", "expGif", "expAr"].forEach(id => $(id) && ($(id).disabled = true));
+  $("expSub").textContent = "Animation wird erstellt …"; await tick();
+  try { const blob = await make360Gif(); if (gen !== expGen) return; await readyExport(blob, exportBase() + "-360.gif", "image/gif", gen); }
+  catch (e) { console.warn(e); resetExport(); showToast("Die Animation konnte nicht erstellt werden."); }
+});
+$("expAr").hidden = !arSupported;
+$("expAr").addEventListener("click", () => { closeExport(); openAR(); });
+function restoreExtras() {   // nach verlorenem WebGL-Kontext: Zusatzpuffer neu füllen
+  if (ghost.pos) { gl.bindBuffer(gl.ARRAY_BUFFER, ghostPos); gl.bufferData(gl.ARRAY_BUFFER, ghost.pos, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, ghostNor); gl.bufferData(gl.ARRAY_BUFFER, faceNormals(ghost.pos), gl.STATIC_DRAW); }
+  if (heat.on) colorThickness();
+}
+renderRecent();
+
 /* ---------------- Start ---------------- */
-readPrinter(); setColor(rgbToHex(state.color)); setTheme(state.theme); setBg(state.bg);
+readPrinter(); setColor(rgbToHex(state.color), true); setTheme(state.theme); setBg(state.bg);
 (function loadDemo() {
   const robot = demoRobot(), pos = robot.pos; placeOnBed(pos);
   const mesh = prepareMesh({ pos, fmt: "Beispiel", header: "" }, "Beispielmodell", 0); stats(mesh);
@@ -4116,5 +4764,6 @@ readPrinter(); setColor(rgbToHex(state.color)); setTheme(state.theme); setBg(sta
 })();
 requestAnimationFrame(frame);
 window.__viewer = { state, loadBuffer, draw };
+window.__exp3mf = build3MF; window.__expBlob = () => exp && exp.blob; window.__usdz = buildUSDZ;   // für die Tests
 })();
 </script>
