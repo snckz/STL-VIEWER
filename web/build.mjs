@@ -53,7 +53,7 @@ ${pwaDir ? swScript + "\n" : ""}</body>
 if (pwaDir) {
   const out = resolve(pwaDir); mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "index.html"), html);
-  const assets = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+  const assets = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
   const hash = createHash("sha256").update(html);
   for (const a of assets) { copyFileSync(resolve(here, "pwa", a), join(out, a)); hash.update(readFileSync(resolve(here, "pwa", a))); }
   const version = hash.digest("hex").slice(0, 12);

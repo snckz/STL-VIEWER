@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbige Fassung für themenbasierte Symbole (Android 13+) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M256,96 L392,174 L256,252 L120,174 Z" android:fillColor="#FFFFFFFF"/>
+    <path android:pathData="M120,174 L256,252 L256,408 L120,330 Z" android:fillColor="#B3FFFFFF"/>
+    <path android:pathData="M392,174 L256,252 L256,408 L392,330 Z" android:fillColor="#66FFFFFF"/>
+</vector>
