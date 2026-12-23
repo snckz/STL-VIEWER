@@ -1,3 +1,11 @@
 <!-- Neuerungen der nächsten Version. Jede Zeile mit „- “ erscheint in der App im Update-Hinweis. -->
-- Neues Beispielmodell: Retro-Roboter „Bolt“ aus sechs Teilen zum Antippen, Verschieben und Messen
-- Neues App-Symbol: leuchtender Lime-Würfel passend zum Pro-Design
+- AR auf dem iPhone: Modell in echter Größe auf den Tisch stellen (Exportieren → In AR ansehen)
+- Schnittansicht in X, Y und Z – ins Innere des Modells schauen
+- Wandstärken-Check mit Farbkarte: zu dünne Stellen rot markiert
+- Fläche antippen: Teil legt sich mit dieser Fläche aufs Druckbett
+- Auf Maß skalieren: Breite, Tiefe oder Höhe in mm eingeben
+- Farbe pro Teil, wird auch im 3MF gespeichert
+- Zerschneiden: Teil auf beliebiger Höhe teilen, Schnittflächen werden geschlossen
+- Zuletzt geöffnet: die letzten 8 Dateien mit Vorschaubild
+- 360°-GIF zum Teilen erstellen
+- Versionsvergleich: zweite Datei halbtransparent darüberlegen, Unterschiede in Maßen und Volumen

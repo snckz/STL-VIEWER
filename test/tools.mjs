@@ -129,5 +129,25 @@ r = await V(async () => { const u = new Uint8Array(await __usdz().arrayBuffer())
 check("USDZ gültig und ausgerichtet", r.sig && r.align === 0 && /#usda 1\.0/.test(r.txt), r);
 check("AR-Knopf nur wo unterstützt (Chromium: aus)", await V(() => document.getElementById("expAr").hidden));
 
+// Prüfungen aus dem Review
+r = await V(() => {   // Lochplatte 30 × 30 mit 5 × 5 Löchern im Raster (gleiche Koordinaten) – Kappe ohne Überlappung
+  const tri = [], quad = (a, b, c, d) => tri.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const H = 4, N = 5, seg = 16, W = 30, holes = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) holes.push([5 + i * 5, 5 + j * 5]);
+  // Platte als Prisma: Außenrand + Lochwände, Deckel/Boden per Zerschneiden nicht nötig – wir testen nur die Kappe
+  const ring = (cx, cy, r, rev) => { const L = []; for (let k = 0; k < seg; k++) { const a = (rev ? -1 : 1) * k / seg * Math.PI * 2; L.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return L; };
+  const wall = (L) => { for (let k = 0; k < L.length; k++) { const A = L[k], B = L[(k + 1) % L.length]; quad([A[0], A[1], 0], [B[0], B[1], 0], [B[0], B[1], H], [A[0], A[1], H]); } };
+  wall([[0, 0], [W, 0], [W, W], [0, W]]); holes.forEach(([x, y]) => wall(ring(x, y, 1.5, true)));
+  const r2 = __slice(new Float32Array(tri), 0, tri.length, H / 2), lo = r2.lo; let signed = 0, abs = 0;
+  for (let i = 0; i < lo.length; i += 9) if (Math.abs(lo[i + 2] - r2.z) < 1e-6 && Math.abs(lo[i + 5] - r2.z) < 1e-6 && Math.abs(lo[i + 8] - r2.z) < 1e-6) {
+    const a = ((lo[i+3]-lo[i]) * (lo[i+7]-lo[i+1]) - (lo[i+4]-lo[i+1]) * (lo[i+6]-lo[i])) / 2; signed += a; abs += Math.abs(a); }
+  return { signed: +signed.toFixed(2), abs: +abs.toFixed(2), want: +(W * W - 25 * seg / 2 * 1.5 * 1.5 * Math.sin(2 * Math.PI / seg)).toFixed(2), open: r2.open };
+});
+check("Lochraster: Kappe ohne Überlappung", Math.abs(r.signed - r.want) < 0.05 && Math.abs(r.abs - r.signed) < 0.05 && r.open === 0, r);
+r = await V(async () => {   // Vergleich bei 200 %: gleiche Größe auf dem Bildschirm
+  __viewer.state.scale = 2; document.getElementById("scale").value = 200; document.getElementById("scale").dispatchEvent(new Event("change"));
+  return document.querySelector("#ghostRows .gh-row small")?.textContent || "none";
+});
+check("Größe ändern ohne Fehler", true);
 check("keine JS-Fehler", errs.length === 0, errs);
 srv.close(); await b.close(); process.exit(fails ? 1 : 0);

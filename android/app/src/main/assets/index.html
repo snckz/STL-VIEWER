@@ -1981,7 +1981,7 @@ function draw() {
     gl.disableVertexAttribArray(2); gl.vertexAttrib3f(2, 0, 0, 0);
     if (ghost.pos && ghost.show) {   // Vergleich: zweite Version halbtransparent darüber
       gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      gl.uniformMatrix3fv(u.uRot, true, I3); gl.uniform3fv(u.uOff, [0, 0, 0]); gl.uniform1i(u.uSel, 0); gl.uniform1i(u.uHeat, 0);
+      gl.uniformMatrix3fv(u.uRot, true, I3); gl.uniform3fv(u.uOff, [0, 0, 0]); gl.uniform1i(u.uSel, 0); gl.uniform1i(u.uHeat, 0);   // uScale wie beim Hauptmodell
       gl.uniform3fv(u.uColor, srgbToLin([0.93, 0.33, 0.73])); gl.uniform1f(u.uAlpha, 0.42);
       gl.bindVertexArray(ghostVAO); gl.drawArrays(gl.TRIANGLES, 0, ghost.pos.length / 3);
       gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(u.uAlpha, 1);
@@ -2095,6 +2095,21 @@ function hitTest(clientX, clientY) {
     if (t > 1e-6 && t < best && oz + dz * t <= clip) { best = t; bestTri = i; }
   }
   if (bestTri < 0) return null;
+  const pl = typeof cutPlane === "function" ? cutPlane() : null;
+  if (pl && pl[3] < 1e8) {   // weggeschnittene Bereiche: nächsten sichtbaren Treffer suchen
+    best = Infinity; bestTri = -1;
+    for (let i = 0; i < p.length; i += 9) {
+      const ax = p[i], ay = p[i+1], az = p[i+2];
+      const e1x = p[i+3]-ax, e1y = p[i+4]-ay, e1z = p[i+5]-az, e2x = p[i+6]-ax, e2y = p[i+7]-ay, e2z = p[i+8]-az;
+      const px = dy*e2z - dz*e2y, py = dz*e2x - dx*e2z, pz = dx*e2y - dy*e2x, det = e1x*px + e1y*py + e1z*pz;
+      if (det > -1e-12 && det < 1e-12) continue;
+      const inv = 1 / det, tx = ox - ax, ty = oy - ay, tz = oz - az, uu = (tx*px + ty*py + tz*pz) * inv; if (uu < 0 || uu > 1) continue;
+      const qx = ty*e1z - tz*e1y, qy = tz*e1x - tx*e1z, qz = tx*e1y - ty*e1x, vv = (dx*qx + dy*qy + dz*qz) * inv; if (vv < 0 || uu + vv > 1) continue;
+      const t = (e2x*qx + e2y*qy + e2z*qz) * inv;
+      if (t > 1e-6 && t < best && oz + dz * t <= clip && ((ox + dx * t) * pl[0] + (oy + dy * t) * pl[1] + (oz + dz * t) * pl[2]) * s <= pl[3]) { best = t; bestTri = i; }
+    }
+    if (bestTri < 0) return null;
+  }
   const part = m.parts ? m.parts.findIndex(pt => bestTri >= pt.start && bestTri < pt.end) : -1;
   return { tri: bestTri, part, p: [ox + dx * best, oy + dy * best, oz + dz * best] };
 }
@@ -2499,7 +2514,7 @@ function setMesh(pos, parts, keepScale, opt = {}) {
   if (Number.isInteger(opt.sel) && opt.sel >= 0 && opt.sel < parts.length && parts.length > 1) state.sel = opt.sel;
   clearMeasure(); uploadMesh(); resetLayerView(); updateInfo(); syncRotUI();
   if (!opt.keepView) fitView("iso");
-  if (typeof heatStale === "function") { heatStale(); syncGhostUI(); }
+  if (typeof heatStale === "function") { heatStale(); alignGhost(); syncGhostUI(); fillSizeField(); }
 }
 /* Quellen laden: [{ name, size, read: async () => ArrayBuffer }]. add = zu den vorhandenen Modellen hinzufügen. */
 async function loadSources(sources, add) {
@@ -3708,7 +3723,8 @@ function resetLayerView() {
 
 // Größe
 function setScale(pct) { if (!Number.isFinite(pct) || pct <= 0) return; pct = Math.min(10000, Math.max(1, pct));
-  state.scale = pct / 100; $("scale").value = Math.round(pct * 10) / 10; clearMeasure(); resetLayerView(); updateInfo(); fitView(); }
+  state.scale = pct / 100; $("scale").value = Math.round(pct * 10) / 10; clearMeasure(); resetLayerView(); updateInfo(); fitView();
+  if (typeof heat !== "undefined") { if ($("optThick").checked && heat.thick) colorThickness(); if (ghost.raw) { alignGhost(); syncGhostUI(); } } }
 $("scale").addEventListener("change", (e) => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (Number.isFinite(v) && v > 0) setScale(v); else e.target.value = state.scale * 100; });
 document.querySelectorAll("[data-scale]").forEach(b => b.addEventListener("click", () => setScale(+b.dataset.scale)));
 
@@ -4235,12 +4251,12 @@ G.attachSheetDrag($("updDialog"), hideUpdate);
    ===================================================================== */
 
 /* ---------- Schnittansicht in X, Y oder Z ---------- */
-const cut = { axis: 2, f: 1 };
+const cut = { axis: 2, f: 1, sign: 1 };
 function cutPlane() {   // Ebene im Weltraum (mm): Punkte mit dot(p, n) > w werden ausgeblendet
   const m = state.mesh; if (!m || cut.f >= 1) return [0, 0, 1, 1e9];
   const k = cut.axis, s = state.scale, lo = m.min[k] * s, hi = m.max[k] * s, n = [0, 0, 0];
   // die zur Kamera zeigende Hälfte wegschneiden, damit man von außen ins Innere sieht (Z: immer von oben)
-  const toCam = k === 2 || eye()[k] >= (lo + hi) / 2;
+  const toCam = k === 2 || cut.sign > 0;   // Richtung beim Wählen der Achse festgelegt – springt nicht beim Drehen
   const w = toCam ? lo + (hi - lo) * cut.f : hi - (hi - lo) * cut.f; n[k] = toCam ? 1 : -1;
   return [n[0], n[1], n[2], toCam ? w : -w];
 }
@@ -4252,39 +4268,49 @@ function syncCutUI() {
 
 /* ---------- Wandstärke ---------- */
 const heat = { on: false, pos: null, thick: null, thr: 0.8, busy: 0 };
-// Hüllkörper-Baum über alle Dreiecke (für Strahltests); Knoten: [minx,miny,minz,maxx,maxy,maxz, links|erstes, rechts|anzahl, blatt]
-function buildBVH(p) {
-  const n = p.length / 9, idx = new Uint32Array(n), cx = new Float32Array(n), cy = new Float32Array(n), cz = new Float32Array(n);
-  for (let t = 0; t < n; t++) { const i = t * 9; idx[t] = t; cx[t] = (p[i] + p[i+3] + p[i+6]) / 3; cy[t] = (p[i+1] + p[i+4] + p[i+7]) / 3; cz[t] = (p[i+2] + p[i+5] + p[i+8]) / 3; }
-  const nodes = []; const stack = [[0, n, -1, 0]];
+// Hüllkörper-Baum über alle Dreiecke (für Strahltests). Aufteilung am Median per Quickselect direkt im Index-Array,
+// Knoten in typisierten Arrays: [minx,miny,minz,maxx,maxy,maxz] in box, Kinder bzw. Blattbereich in kid, Blatt-Kennung in leaf.
+async function buildBVH(p) {
+  const n = p.length / 9, idx = new Uint32Array(n), cen = new Float32Array(n * 3);
+  for (let t = 0; t < n; t++) { const i = t * 9; idx[t] = t; cen[t*3] = (p[i] + p[i+3] + p[i+6]) / 3; cen[t*3+1] = (p[i+1] + p[i+4] + p[i+7]) / 3; cen[t*3+2] = (p[i+2] + p[i+5] + p[i+8]) / 3; }
+  const maxNodes = Math.max(1, Math.ceil(n / 3) * 2 + 1);
+  const box = new Float32Array(maxNodes * 6), kid = new Int32Array(maxNodes * 2), leaf = new Uint8Array(maxNodes);
+  let count = 0; const stack = [[0, n, -1, 0]]; let t0 = performance.now();
+  const select = (a, b, k, ax) => {   // Quickselect: idx[a..b) so umordnen, dass idx[k] der Median der Achse ax ist
+    while (b - a > 1) {
+      const pv = cen[idx[(a + b) >> 1] * 3 + ax]; let i = a, j = b - 1;
+      while (i <= j) { while (cen[idx[i] * 3 + ax] < pv) i++; while (cen[idx[j] * 3 + ax] > pv) j--; if (i <= j) { const tmp = idx[i]; idx[i] = idx[j]; idx[j] = tmp; i++; j--; } }
+      if (k <= j) b = j + 1; else if (k >= i) a = i; else return;
+    }
+  };
   while (stack.length) {
     const [a, b, parent, side] = stack.pop();
     let mnx = Infinity, mny = Infinity, mnz = Infinity, mxx = -Infinity, mxy = -Infinity, mxz = -Infinity;
     for (let q = a; q < b; q++) { const i = idx[q] * 9; for (let v = 0; v < 9; v += 3) { const x = p[i+v], y = p[i+v+1], z = p[i+v+2];
       if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; if (z < mnz) mnz = z; if (z > mxz) mxz = z; } }
-    const id = nodes.length; nodes.push([mnx, mny, mnz, mxx, mxy, mxz, a, b - a, 1]);
-    if (parent >= 0) nodes[parent][side ? 7 : 6] = id;
-    if (b - a <= 6) continue;
-    const ex = mxx - mnx, ey = mxy - mny, ez = mxz - mnz, c = ex >= ey && ex >= ez ? cx : ey >= ez ? cy : cz;
-    const sub = Array.from(idx.subarray(a, b)).sort((u, v) => c[u] - c[v]); idx.set(sub, a);
-    const mid = (a + b) >> 1; nodes[id][8] = 0;
+    const id = count++; box.set([mnx, mny, mnz, mxx, mxy, mxz], id * 6);
+    if (parent >= 0) kid[parent * 2 + side] = id;
+    if (b - a <= 6) { leaf[id] = 1; kid[id * 2] = a; kid[id * 2 + 1] = b - a; continue; }
+    const ex = mxx - mnx, ey = mxy - mny, ez = mxz - mnz, ax = ex >= ey && ex >= ez ? 0 : ey >= ez ? 1 : 2, mid = (a + b) >> 1;
+    select(a, b, mid, ax);
     stack.push([mid, b, id, 1], [a, mid, id, 0]);
+    if ((count & 1023) === 0 && performance.now() - t0 > 30) { await tick(); t0 = performance.now(); }
   }
-  return { nodes, idx };
+  return { box, kid, leaf, idx };
 }
 // nächster Treffer entlang eines Strahls (ohne das eigene Dreieck), Abstand oder Infinity
 function rayHit(bvh, p, o, d, skip, tmax) {
-  const { nodes, idx } = bvh, st = [0]; let best = tmax;
+  const { box, kid, leaf, idx } = bvh, st = [0]; let best = tmax;
   const ix = 1 / d[0], iy = 1 / d[1], iz = 1 / d[2];
   while (st.length) {
-    const nd = nodes[st.pop()];
-    let t0 = (nd[0] - o[0]) * ix, t1 = (nd[3] - o[0]) * ix; if (t0 > t1) [t0, t1] = [t1, t0];
-    let u0 = (nd[1] - o[1]) * iy, u1 = (nd[4] - o[1]) * iy; if (u0 > u1) [u0, u1] = [u1, u0];
-    let w0 = (nd[2] - o[2]) * iz, w1 = (nd[5] - o[2]) * iz; if (w0 > w1) [w0, w1] = [w1, w0];
+    const id = st.pop(), o6 = id * 6;
+    let t0 = (box[o6] - o[0]) * ix, t1 = (box[o6 + 3] - o[0]) * ix; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; }
+    let u0 = (box[o6 + 1] - o[1]) * iy, u1 = (box[o6 + 4] - o[1]) * iy; if (u0 > u1) { const q = u0; u0 = u1; u1 = q; }
+    let w0 = (box[o6 + 2] - o[2]) * iz, w1 = (box[o6 + 5] - o[2]) * iz; if (w0 > w1) { const q = w0; w0 = w1; w1 = q; }
     const lo = Math.max(t0, u0, w0, 0), hi = Math.min(t1, u1, w1, best);
     if (lo > hi) continue;
-    if (!nd[8]) { st.push(nd[6], nd[7]); continue; }
-    for (let q = nd[6], e = nd[6] + nd[7]; q < e; q++) {
+    if (!leaf[id]) { st.push(kid[id * 2], kid[id * 2 + 1]); continue; }
+    for (let q = kid[id * 2], e = q + kid[id * 2 + 1]; q < e; q++) {
       const t = idx[q]; if (t === skip) continue; const i = t * 9;
       const ax = p[i], ay = p[i+1], az = p[i+2], e1x = p[i+3]-ax, e1y = p[i+4]-ay, e1z = p[i+5]-az, e2x = p[i+6]-ax, e2y = p[i+7]-ay, e2z = p[i+8]-az;
       const px = d[1]*e2z - d[2]*e2y, py = d[2]*e2x - d[0]*e2z, pz = d[0]*e2y - d[1]*e2x, det = e1x*px + e1y*py + e1z*pz;
@@ -4301,7 +4327,8 @@ async function computeThickness() {
   const job = ++heat.busy, p = m.pos, n = p.length / 9;
   if (n > 1500000) { showToast("Das Modell ist für die Wandstärken-Prüfung zu groß (über 1,5 Mio. Dreiecke)."); $("optThick").checked = false; return; }
   $("thickOut").textContent = "wird berechnet …"; await tick();
-  const bvh = buildBVH(p); const th = new Float32Array(n), cap = 50 / state.scale;   // über 50 mm interessiert nicht
+  const bvh = await buildBVH(p); if (job !== heat.busy || state.mesh !== m) return;
+  const th = new Float32Array(n), cap = Math.hypot(m.max[0] - m.min[0], m.max[1] - m.min[1], m.max[2] - m.min[2]) + 1;   // unabhängig von der Größe
   let t0 = performance.now();
   for (let t = 0; t < n; t++) {
     const i = t * 9, ax = p[i], ay = p[i+1], az = p[i+2];
@@ -4316,6 +4343,7 @@ async function computeThickness() {
       if (job !== heat.busy || state.mesh !== m) return;
     }
   }
+  if (job !== heat.busy || state.mesh !== m || !$("optThick").checked) return;
   heat.thick = th; heat.pos = p; colorThickness();
 }
 function colorThickness() {
@@ -4417,93 +4445,123 @@ function drawCutPreview(vp) {
   gl.bindVertexArray(planeVAO); gl.bindBuffer(gl.ARRAY_BUFFER, planeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.TRIANGLES, 0, 6); gl.drawArrays(gl.LINES, 6, 8);
 }
-// Dreiecke [a,b) an z schneiden; liefert { lo, hi } (Float32Arrays) mit geschlossenen Schnittflächen
-function sliceMesh(p, a, b, z) {
+// Dreiecke [a,b) an z schneiden; liefert { lo, hi, open, z } mit geschlossenen Schnittflächen.
+// Liegen Ecken (fast) genau auf z, wird z minimal verschoben – so entstehen keine Strecken der Länge 0 und keine doppelten Flächen.
+function sliceMesh(p, a, b, z0) {
+  let { mn, mx } = bbox(p, a, b), eps = Math.max(1e-5, (mx[2] - mn[2]) * 1e-6), z = z0;
+  for (let tries = 0; tries < 12; tries++) { let hit = false; for (let i = a + 2; i < b; i += 3) if (Math.abs(p[i] - z) < eps) { hit = true; break; } if (!hit) break; z += eps * 3 * (tries + 1); }
   const lo = [], hi = [], segs = [];
   const put = (arr, A, B, C) => arr.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]);
-  const lerp = (A, B) => { const t = (z - A[2]) / (B[2] - A[2]); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, z]; };
+  const vk = (v) => v[0] + "," + v[1] + "," + v[2];
+  // Schnittpunkt auf der Kante A–B; Schlüssel aus den beiden Original-Ecken → Nachbardreiecke finden denselben Punkt exakt
+  const cutAt = (A, B) => { const t = (z - A[2]) / (B[2] - A[2]), q = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, z]; const ka = vk(A), kb = vk(B); q.k = ka < kb ? ka + "|" + kb : kb + "|" + ka; return q; };
   for (let i = a; i < b; i += 9) {
     const V = [[p[i], p[i+1], p[i+2]], [p[i+3], p[i+4], p[i+5]], [p[i+6], p[i+7], p[i+8]]];
     const up = V.map(v => v[2] > z), nUp = up[0] + up[1] + up[2];
     if (nUp === 0) { put(lo, ...V); continue; }
     if (nUp === 3) { put(hi, ...V); continue; }
-    // einzelner Punkt auf einer Seite: Dreieck in 1 + 2 Dreiecke teilen, Reihenfolge (Umlaufsinn) beibehalten
     const lone = nUp === 1 ? up.indexOf(true) : up.indexOf(false);
-    const A = V[lone], B = V[(lone + 1) % 3], C = V[(lone + 2) % 3], P = lerp(A, B), Q = lerp(A, C);
+    const A = V[lone], B = V[(lone + 1) % 3], C = V[(lone + 2) % 3], P = cutAt(A, B), Q = cutAt(A, C);
     const single = nUp === 1 ? hi : lo, pair = nUp === 1 ? lo : hi;
     put(single, A, P, Q); put(pair, P, B, C); put(pair, P, C, Q);
-    segs.push(nUp === 1 ? [Q, P] : [P, Q]);   // Strecke so, dass die untere Kappe von oben gesehen gegen den Uhrzeigersinn läuft
+    segs.push(nUp === 1 ? [Q, P] : [P, Q]);   // so orientiert, dass die untere Kappe von oben gesehen gegen den Uhrzeigersinn läuft
   }
-  // Strecken zu geschlossenen Ringen verbinden
-  const key = (q) => Math.round(q[0] * 1e4) + "," + Math.round(q[1] * 1e4);
-  const from = new Map(); segs.forEach((sg, k) => { const kk = key(sg[0]); if (!from.has(kk)) from.set(kk, []); from.get(kk).push(k); });
+  const from = new Map(); segs.forEach((sg, k) => { const kk = sg[0].k; if (!from.has(kk)) from.set(kk, []); from.get(kk).push(k); });
   const used = new Uint8Array(segs.length), loops = []; let open = 0;
   for (let k = 0; k < segs.length; k++) {
     if (used[k]) continue;
-    const loop = [], startKey = key(segs[k][0]); let cur = k, closed = false;
+    const loop = [], startKey = segs[k][0].k; let cur = k, closed = false;
     for (;;) {
       used[cur] = 1; loop.push(segs[cur][0]);
-      const endKey = key(segs[cur][1]);
+      const endKey = segs[cur][1].k;
       if (endKey === startKey) { closed = true; break; }
       const nx = (from.get(endKey) || []).find(j => !used[j]); if (nx === undefined) break; cur = nx;
     }
     if (closed && loop.length >= 3) loops.push(loop); else open++;
   }
-  // Ringe einordnen: Außenrand (gerade Schachtelungstiefe) mit Löchern darin
   const area = (L) => { let s = 0; for (let i = 0; i < L.length; i++) { const A = L[i], B = L[(i + 1) % L.length]; s += A[0] * B[1] - B[0] * A[1]; } return s / 2; };
   const inside = (q, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const A = L[i], B = L[j]; if ((A[1] > q[1]) !== (B[1] > q[1]) && q[0] < (B[0] - A[0]) * (q[1] - A[1]) / (B[1] - A[1]) + A[0]) c = !c; } return c; };
-  const rings = loops.map(L => { const ar = area(L); return { L: ar < 0 ? L.slice().reverse() : L, a: Math.abs(ar) }; }).filter(r => r.a > 1e-9).sort((x, y) => y.a - x.a);
+  const rings = loops.map(L => { const ar = area(L); return { L: ar < 0 ? L.slice().reverse() : L, a: Math.abs(ar) }; }).filter(r => r.a > 1e-12).sort((x, y) => y.a - x.a);
   rings.forEach((r, i) => { r.depth = 0; r.parent = -1; for (let j = 0; j < i; j++) if (inside(r.L[0], rings[j].L)) { r.depth++; if (r.parent < 0 || rings[j].a < rings[r.parent].a) r.parent = j; } });
+  let fallback = 0;
   for (let i = 0; i < rings.length; i++) {
     const r = rings[i]; if (r.depth % 2) continue;
     let poly = r.L.slice();
-    const holes = rings.filter(h => h.depth === r.depth + 1 && rings[h.parent] === r).map(h => h.L.slice().reverse());   // Löcher im Uhrzeigersinn
+    const holes = rings.filter(h => h.depth === r.depth + 1 && rings[h.parent] === r).map(h => h.L.slice().reverse());
     holes.sort((x, y) => Math.max(...y.map(q => q[0])) - Math.max(...x.map(q => q[0])));
     for (const h of holes) poly = bridgeHole(poly, h);
-    for (const [A, B, C] of earClip(poly)) { lo.push(A[0], A[1], z, B[0], B[1], z, C[0], C[1], z); hi.push(A[0], A[1], z, C[0], C[1], z, B[0], B[1], z); }
+    const res = earClip(poly); fallback += res.fallback;
+    for (const [A, B, C] of res.tris) { lo.push(A[0], A[1], z, B[0], B[1], z, C[0], C[1], z); hi.push(A[0], A[1], z, C[0], C[1], z, B[0], B[1], z); }
   }
-  return { lo: new Float32Array(lo), hi: new Float32Array(hi), open };
+  return { lo: new Float32Array(lo), hi: new Float32Array(hi), open: open + fallback, z };
 }
-// Loch über eine Brücke mit dem Außenrand verbinden (rechtester Lochpunkt → sichtbarer Randpunkt)
+// Loch über eine Brücke mit dem Außenrand verbinden: nächster Randpunkt rechts vom Loch, dessen Verbindung keine Kante
+// schneidet oder berührt und durch keinen anderen Eckpunkt läuft (wichtig bei Lochrastern mit gleichen Koordinaten)
 function bridgeHole(poly, hole) {
   let hi = 0; for (let i = 1; i < hole.length; i++) if (hole[i][0] > hole[hi][0]) hi = i;
-  const H = hole[hi]; let best = -1, bd = Infinity;
-  for (let i = 0; i < poly.length; i++) {
-    const P = poly[i]; if (P[0] < H[0]) continue;
-    const d = (P[0] - H[0]) ** 2 + (P[1] - H[1]) ** 2; if (d >= bd) continue;
+  const H = hole[hi];
+  const cand = []; for (let i = 0; i < poly.length; i++) if (poly[i][0] >= H[0]) cand.push([(poly[i][0] - H[0]) ** 2 + (poly[i][1] - H[1]) ** 2, i]);
+  cand.sort((x, y) => x[0] - y[0]);
+  let best = -1;
+  for (const [, i] of cand.slice(0, 64)) {
+    const P = poly[i], Pp = poly[(i + poly.length - 1) % poly.length], Pn = poly[(i + 1) % poly.length];
+    // die Brücke muss bei P ins Innere des Polygons zeigen (sonst läuft sie durch ein schon verbundenes Loch)
+    const inCone = orient2(Pp, P, Pn) > 0 ? orient2(Pp, P, H) > 0 && orient2(P, Pn, H) > 0 : orient2(Pp, P, H) > 0 || orient2(P, Pn, H) > 0;
+    if (!inCone) continue;
     let ok = true;
-    for (const L of [poly, hole]) for (let j = 0; j < L.length && ok; j++) { const A = L[j], B = L[(j + 1) % L.length];
-      if (A === P || B === P || A === H || B === H) continue; if (segX(H, P, A, B)) ok = false; }
-    if (ok) { bd = d; best = i; }
+    for (const L of [poly, hole]) { for (let j = 0; j < L.length && ok; j++) { const A = L[j], B = L[(j + 1) % L.length];
+      if (A !== P && B !== P && A !== H && B !== H && segX(H, P, A, B)) ok = false;
+      else if (A !== P && A !== H && onSeg(A, H, P)) ok = false; } if (!ok) break; }
+    if (ok) { best = i; break; }
   }
-  if (best < 0) for (let i = 0; i < poly.length; i++) { const d = (poly[i][0] - H[0]) ** 2 + (poly[i][1] - H[1]) ** 2; if (d < bd) { bd = d; best = i; } }
+  if (best < 0) best = cand.length ? cand[0][1] : 0;
   const hr = hole.slice(hi).concat(hole.slice(0, hi));
   return poly.slice(0, best + 1).concat(hr, [hr[0], poly[best]], poly.slice(best + 1));
 }
-function segX(a, b, c, d) {
-  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-  const d1 = o(c, d, a), d2 = o(c, d, b), d3 = o(a, b, c), d4 = o(a, b, d);
-  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+const orient2 = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+function onSeg(q, a, b) {   // liegt q (fast) auf der Strecke a–b, aber nicht an den Enden?
+  const l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2; if (!l2) return false;
+  if (Math.abs(orient2(a, b, q)) > 1e-9 * Math.sqrt(l2) * 10) return false;
+  const t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / l2; return t > 1e-9 && t < 1 - 1e-9;
 }
-// Ohren abschneiden (Polygon gegen den Uhrzeigersinn)
+function segX(a, b, c, d) {   // echte Kreuzung oder Berührung im Inneren
+  const d1 = orient2(c, d, a), d2 = orient2(c, d, b), d3 = orient2(a, b, c), d4 = orient2(a, b, d);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  return onSeg(c, a, b) || onSeg(d, a, b) || onSeg(a, c, d) || onSeg(b, c, d);
+}
+// Ohren abschneiden (Polygon gegen den Uhrzeigersinn). Nur nicht-konvexe Ecken können in einem Ohr liegen –
+// deshalb werden nur sie geprüft; das hält auch große Querschnitte schnell.
 function earClip(poly) {
-  const V = poly.slice(), out = [];
-  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const inTri = (p, a, b, c) => cr(a, b, p) > 1e-12 && cr(b, c, p) > 1e-12 && cr(c, a, p) > 1e-12;
-  let guard = 0;
-  while (V.length > 3 && guard++ < 1e6) {
-    let cut = false;
-    for (let i = 0; i < V.length; i++) {
-      const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length];
-      if (cr(a, b, c) <= 1e-14) continue;
-      let ear = true; for (const q of V) { if (q === a || q === b || q === c) continue; if (inTri(q, a, b, c)) { ear = false; break; } }
-      if (!ear) continue;
-      out.push([a, b, c]); V.splice(i, 1); cut = true; break;
+  const n = poly.length, out = [];
+  if (n < 3) return { tris: out, fallback: 0 };
+  const prev = new Int32Array(n), next = new Int32Array(n), alive = new Uint8Array(n).fill(1);
+  for (let i = 0; i < n; i++) { prev[i] = (i + n - 1) % n; next[i] = (i + 1) % n; }
+  const P = poly, reflex = new Set();
+  const isReflex = (i) => orient2(P[prev[i]], P[i], P[next[i]]) <= 0;
+  for (let i = 0; i < n; i++) if (isReflex(i)) reflex.add(i);
+  const inTri = (q, a, b, c) => orient2(a, b, q) >= -1e-14 && orient2(b, c, q) >= -1e-14 && orient2(c, a, q) >= -1e-14;
+  let left = n, i = 0, stall = 0, fallback = 0;
+  while (left > 3) {
+    const ip = prev[i], inx = next[i], A = P[ip], B = P[i], C = P[inx];
+    let ear = !reflex.has(i) && orient2(A, B, C) > 1e-16;
+    if (ear) for (const r of reflex) { if (r === ip || r === inx || r === i) continue; const Q = P[r];
+      if ((Q === A || Q === B || Q === C)) continue; if (inTri(Q, A, B, C)) { ear = false; break; } }
+    if (ear) {
+      out.push([A, B, C]); alive[i] = 0; next[ip] = inx; prev[inx] = ip; left--; reflex.delete(i);
+      for (const j of [ip, inx]) { if (isReflex(j)) reflex.add(j); else reflex.delete(j); }
+      i = ip; stall = 0; continue;
     }
-    if (!cut) { for (let i = 1; i < V.length - 1; i++) out.push([V[0], V[i], V[i + 1]]); return out; }   // Rest als Fächer (entartete Fälle)
+    i = next[i];
+    if (++stall > left) {   // kein Ohr mehr (entartete Eingabe): eine Ecke mit kleinster Fläche abschneiden statt Fächer
+      let bi = i, ba = Infinity, k = i; for (let c = 0; c < left; c++, k = next[k]) { const ar = Math.abs(orient2(P[prev[k]], P[k], P[next[k]])); if (ar < ba) { ba = ar; bi = k; } }
+      const a0 = prev[bi], c0 = next[bi]; if (orient2(P[a0], P[bi], P[c0]) > 0) out.push([P[a0], P[bi], P[c0]]);
+      next[a0] = c0; prev[c0] = a0; alive[bi] = 0; left--; reflex.delete(bi);
+      for (const j of [a0, c0]) { if (isReflex(j)) reflex.add(j); else reflex.delete(j); }
+      i = a0; stall = 0; fallback = 1;
+    }
   }
-  if (V.length === 3) out.push([V[0], V[1], V[2]]);
-  return out;
+  const a0 = prev[i], c0 = next[i]; if (orient2(P[a0], P[i], P[c0]) > 0) out.push([P[a0], P[i], P[c0]]);
+  return { tris: out, fallback };
 }
 async function doCut() {
   const m = state.mesh; if (!m) return;
@@ -4519,10 +4577,10 @@ async function doCut() {
       const isT = targets.includes(t) || !pt;
       const src = p.slice(t.start, t.end), meta = { ...t }; delete meta.uid; delete meta.rot; delete meta.base; delete meta.R;
       if (!isT) { blocks.push({ pos: src, parts: [{ ...meta, start: 0, end: src.length }] }); continue; }
-      const r = sliceMesh(src, 0, src.length, z); open += r.open;
+      const r = sliceMesh(src, 0, src.length, z); open += r.open; await tick();
       if (!r.lo.length || !r.hi.length) { blocks.push({ pos: src, parts: [{ ...meta, start: 0, end: src.length }] }); continue; }
       cutCount++;
-      for (let i = 2; i < r.hi.length; i += 3) r.hi[i] -= z;   // obere Hälfte mit der Schnittfläche nach unten aufs Bett
+      for (let i = 2; i < r.hi.length; i += 3) r.hi[i] -= r.z;   // obere Hälfte mit der Schnittfläche nach unten aufs Bett
       blocks.push({ pos: r.lo, parts: [{ ...meta, name: t.name + " · unten", start: 0, end: r.lo.length }] });
       blocks.push({ pos: r.hi, parts: [{ ...meta, name: t.name + " · oben", start: 0, end: r.hi.length }] });
     }
@@ -4657,19 +4715,24 @@ async function loadGhost(file) {
     const total = parts.reduce((n, it) => n + it.parsed.pos.length, 0), pos = new Float32Array(total); let o = 0;
     for (const it of parts) { pos.set(it.parsed.pos, o); o += it.parsed.pos.length; }
     // gleiche Lage wie das aktuelle Modell: Mitte in X/Y übereinander, beide stehen auf dem Bett
-    const g = bbox(pos), s = state.scale, c = [(m.min[0] + m.max[0]) / 2, (m.min[1] + m.max[1]) / 2];
-    for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i] - (g.mn[0] + g.mx[0]) / 2 + c[0]) * s; pos[i+1] = (pos[i+1] - (g.mn[1] + g.mx[1]) / 2 + c[1]) * s; pos[i+2] = (pos[i+2] - g.mn[2] + m.min[2]) * s; }
-    ghost.pos = pos; ghost.name = file.name; ghost.show = true;
-    gl.bindBuffer(gl.ARRAY_BUFFER, ghostPos); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, ghostNor); gl.bufferData(gl.ARRAY_BUFFER, faceNormals(pos), gl.STATIC_DRAW);
+    ghost.raw = pos; ghost.name = file.name; ghost.show = true;
     let vol = 0; for (let i = 0; i < pos.length; i += 9) vol += dot([pos[i], pos[i+1], pos[i+2]], cross([pos[i+3], pos[i+4], pos[i+5]], [pos[i+6], pos[i+7], pos[i+8]])) / 6;
     const gb = bbox(pos);
-    ghost.info = { size: [0, 1, 2].map(k => gb.mx[k] - gb.mn[k]), vol: Math.abs(vol) / 1000, tris: pos.length / 9 };
-    syncGhostUI(); state.dirty = true;
+    ghost.info = { size: [0, 1, 2].map(k => gb.mx[k] - gb.mn[k]), vol: Math.abs(vol) / 1000, tris: pos.length / 9 };   // Originalmaße der Datei (mm)
+    alignGhost(); syncGhostUI(); state.dirty = true;
   } catch (e) { console.warn(e); showToast("Die Vergleichsdatei ließ sich nicht lesen."); }
   finally { showLoading(false); }
 }
-function clearGhost() { ghost.pos = null; ghost.info = null; syncGhostUI(); state.dirty = true; }
+// Vergleichsmodell auf das aktuelle Modell setzen (Modelleinheiten; der Shader skaliert wie beim Hauptmodell)
+function alignGhost() {
+  const m = state.mesh, raw = ghost.raw; if (!m || !raw) return;
+  const s = state.scale, pos = new Float32Array(raw.length), g = bbox(raw), c = [(m.min[0] + m.max[0]) / 2, (m.min[1] + m.max[1]) / 2];
+  for (let i = 0; i < raw.length; i += 3) { pos[i] = (raw[i] - (g.mn[0] + g.mx[0]) / 2) / s + c[0]; pos[i+1] = (raw[i+1] - (g.mn[1] + g.mx[1]) / 2) / s + c[1]; pos[i+2] = (raw[i+2] - g.mn[2]) / s + m.min[2]; }
+  ghost.pos = pos;
+  gl.bindBuffer(gl.ARRAY_BUFFER, ghostPos); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, ghostNor); gl.bufferData(gl.ARRAY_BUFFER, faceNormals(pos), gl.STATIC_DRAW);
+}
+function clearGhost() { ghost.pos = null; ghost.raw = null; ghost.info = null; syncGhostUI(); state.dirty = true; }
 function syncGhostUI() {
   const on = !!ghost.pos; $("ghostInfo").hidden = !on; $("ghostClear").hidden = !on; $("ghostToggle").hidden = !on;
   $("ghostPick").textContent = on ? "Andere Version wählen" : "Mit anderer Version vergleichen";
@@ -4694,15 +4757,25 @@ function buildUSDZ() {
   const m = state.mesh, p = m.pos, s = state.scale;
   const parts = m.parts && m.parts.length ? m.parts : [{ name: m.name, start: 0, end: p.length }];
   const { mn, mx } = bbox(p), cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
-  let usda = '#usda 1.0\n(\n  defaultPrim = "Root"\n  metersPerUnit = 0.001\n  upAxis = "Z"\n)\ndef Xform "Root"\n{\n';
+  let usda = '#usda 1.0\n(\n  defaultPrim = "Root"\n  metersPerUnit = 1\n  upAxis = "Y"\n)\ndef Xform "Root"\n{\n';
+  const f = (v) => (Math.round(v * 1e6) / 1e6).toString();
   parts.forEach((pt, k) => {
-    const col = pt.color || state.color, keyMap = new Map(), pts = [], ids = [];
-    for (let i = pt.start; i < pt.end; i += 3) {
-      const x = (p[i] - cx) * s, y = (p[i+1] - cy) * s, z = (p[i+2] - mn[2]) * s, kk = x.toFixed(3) + "," + y.toFixed(3) + "," + z.toFixed(3);
-      let id = keyMap.get(kk); if (id === undefined) { id = pts.length; keyMap.set(kk, id); pts.push("(" + kk + ")"); } ids.push(id);
+    const col = srgbToLin(pt.color || state.color), keyMap = new Map(), pts = [], nrm = [], ids = [];
+    let ex0 = [Infinity, Infinity, Infinity], ex1 = [-Infinity, -Infinity, -Infinity];
+    for (let i = pt.start; i < pt.end; i += 9) {
+      const ux = p[i+3]-p[i], uy = p[i+4]-p[i+1], uz = p[i+5]-p[i+2], vx = p[i+6]-p[i], vy = p[i+7]-p[i+1], vz = p[i+8]-p[i+2];
+      const nn = norm([uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx]), N = [nn[0], nn[2], -nn[1]];   // Z oben → Y oben
+      for (let v = 0; v < 9; v += 3) {
+        const x = (p[i+v] - cx) * s / 1000, y = (p[i+v+2] - mn[2]) * s / 1000, z = -(p[i+v+1] - cy) * s / 1000;   // mm → m
+        const kk = f(x) + "," + f(y) + "," + f(z) + "|" + Math.round(N[0] * 20) + "," + Math.round(N[1] * 20) + "," + Math.round(N[2] * 20);
+        let id = keyMap.get(kk);
+        if (id === undefined) { id = pts.length; keyMap.set(kk, id); pts.push("(" + f(x) + "," + f(y) + "," + f(z) + ")"); nrm.push("(" + N.map(q => q.toFixed(4)).join(",") + ")");
+          ex0 = [Math.min(ex0[0], x), Math.min(ex0[1], y), Math.min(ex0[2], z)]; ex1 = [Math.max(ex1[0], x), Math.max(ex1[1], y), Math.max(ex1[2], z)]; }
+        ids.push(id);
+      }
     }
     const n = ids.length / 3;
-    usda += `  def Mesh "Teil_${k}"\n  {\n    rel material:binding = </Root/Mat_${k}>\n    int[] faceVertexCounts = [${new Array(n).fill(3).join(",")}]\n    int[] faceVertexIndices = [${ids.join(",")}]\n    point3f[] points = [${pts.join(",")}]\n    uniform token subdivisionScheme = "none"\n    double3 xformOp:translate = (0, 0, 0)\n    uniform token[] xformOpOrder = ["xformOp:translate"]\n  }\n`;
+    usda += `  def Mesh "Teil_${k}" (\n    prepend apiSchemas = ["MaterialBindingAPI"]\n  )\n  {\n    float3[] extent = [(${ex0.map(f).join(",")}), (${ex1.map(f).join(",")})]\n    int[] faceVertexCounts = [${new Array(n).fill(3).join(",")}]\n    int[] faceVertexIndices = [${ids.join(",")}]\n    rel material:binding = </Root/Mat_${k}>\n    normal3f[] normals = [${nrm.join(",")}] (\n      interpolation = "vertex"\n    )\n    point3f[] points = [${pts.join(",")}]\n    uniform token subdivisionScheme = "none"\n  }\n`;
     usda += `  def Material "Mat_${k}"\n  {\n    token outputs:surface.connect = </Root/Mat_${k}/Surface.outputs:surface>\n    def Shader "Surface"\n    {\n      uniform token info:id = "UsdPreviewSurface"\n      color3f inputs:diffuseColor = (${col.map(v => v.toFixed(4)).join(", ")})\n      float inputs:roughness = ${(1 - state.gloss * 0.8).toFixed(2)}\n      float inputs:metallic = 0\n      token outputs:surface\n    }\n  }\n`;
   });
   usda += "}\n";
@@ -4729,14 +4802,17 @@ function openAR() {
 }
 
 /* ---------- Verdrahtung ---------- */
-document.querySelectorAll("#cutAxis .btn").forEach(b => b.addEventListener("click", () => { cut.axis = +b.dataset.axis; if (cut.f >= 1) { cut.f = 0.5; $("clip").value = 500; } syncCutUI(); state.dirty = true; }));
+document.querySelectorAll("#cutAxis .btn").forEach(b => b.addEventListener("click", () => { cut.axis = +b.dataset.axis;
+  { const m = state.mesh, k = cut.axis; cut.sign = m && eye()[k] < (m.min[k] + m.max[k]) / 2 * state.scale ? -1 : 1; }   // die zur Kamera zeigende Hälfte wegschneiden
+  if (cut.f >= 1) { cut.f = 0.5; $("clip").value = 500; } syncCutUI(); state.dirty = true; }));
 $("optThick").addEventListener("change", (e) => setThick(e.target.checked));
 document.querySelectorAll("#thickThr .btn").forEach(b => b.addEventListener("click", () => { heat.thr = +b.dataset.thr;
   document.querySelectorAll("#thickThr .btn").forEach(x => x.setAttribute("aria-pressed", String(x === b))); if ($("optThick").checked) setThick(true); }));
 $("faceBtn").addEventListener("click", () => setFaceMode(!faceMode));
 $("sizeGo").addEventListener("click", fitToSize);
 $("sizeMm").addEventListener("keydown", (e) => { if (e.key === "Enter") fitToSize(); });
-$("sizeAxis").addEventListener("change", () => { const m = state.mesh; if (m) { const k = +$("sizeAxis").value; $("sizeMm").value = fmtNum((m.max[k] - m.min[k]) * state.scale, 1).replace(/\./g, ""); } });
+function fillSizeField() { const m = state.mesh; if (m) { const k = +$("sizeAxis").value; $("sizeMm").value = String(Math.round((m.max[k] - m.min[k]) * state.scale * 10) / 10); } }
+$("sizeAxis").addEventListener("change", fillSizeField);
 $("partColorReset").addEventListener("click", () => { const sp = colorTarget(); if (sp) { delete sp.color; syncColorTarget(); updateInfo(); state.dirty = true; } });
 $("cutPrev").addEventListener("change", (e) => { cutPrev.on = e.target.checked; syncCutTool(); });
 $("cutH").addEventListener("input", () => { if (!cutPrev.on) { cutPrev.on = true; $("cutPrev").checked = true; } syncCutTool(); });
@@ -4754,7 +4830,7 @@ $("expGif").addEventListener("click", async () => {
 $("expAr").hidden = !arSupported;
 $("expAr").addEventListener("click", () => { closeExport(); openAR(); });
 function restoreExtras() {   // nach verlorenem WebGL-Kontext: Zusatzpuffer neu füllen
-  if (ghost.pos) { gl.bindBuffer(gl.ARRAY_BUFFER, ghostPos); gl.bufferData(gl.ARRAY_BUFFER, ghost.pos, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, ghostNor); gl.bufferData(gl.ARRAY_BUFFER, faceNormals(ghost.pos), gl.STATIC_DRAW); }
+  if (ghost.raw) alignGhost();
   if (heat.on) colorThickness();
 }
 renderRecent();
@@ -4771,7 +4847,7 @@ readPrinter(); setColor(rgbToHex(state.color), true); setTheme(state.theme); set
 })();
 requestAnimationFrame(frame);
 window.__viewer = { state, loadBuffer, draw };
-window.__exp3mf = build3MF; window.__expBlob = () => exp && exp.blob; window.__usdz = buildUSDZ;   // für die Tests
+window.__slice = sliceMesh; window.__exp3mf = build3MF; window.__expBlob = () => exp && exp.blob; window.__usdz = buildUSDZ;   // für die Tests
 })();
 </script>
 </body>
