@@ -120,7 +120,6 @@ node test/zippick.mjs
 node test/snap.mjs
 node test/threemf_parts.mjs
 node test/themes.mjs        # Design-Themen: Auswahl, Speichern, Hintergrund
-node test/startmodel.mjs    # Eigenes Startmodell: festlegen, Neustart, zurücksetzen
 node test/export_name.mjs
 node test/e2e.mjs . <ordner-fuer-screenshots>
 ```

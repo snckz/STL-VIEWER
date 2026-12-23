@@ -846,8 +846,6 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
   .tools,.pwa .tools{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 62px)!important}
   .axes{top:calc(max(8px, env(safe-area-inset-top,0px) * 1.36) + 64px)}
 }
-#startSec .quick{grid-template-columns:1fr!important}
-#startSec .quick .btn{white-space:normal!important;width:100%}
 </style>
 </head>
 <body>
@@ -1032,14 +1030,6 @@ html[data-theme="hell"] .theme-card[aria-checked="true"]::after{background-image
         </dl>
         <p class="note" id="headerNote" hidden></p>
       </details>
-      <div class="sec" id="startSec">
-        <h3 class="sec-title">Startmodell</h3>
-        <p class="note" id="startNote">Lege das geöffnete Modell als Startmodell fest – dann erscheint es beim Öffnen der App statt des Beispiels. Es bleibt nur auf diesem Gerät gespeichert.</p>
-        <div class="quick">
-          <button class="btn" id="startSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Als Startmodell festlegen</button>
-          <button class="btn" id="startReset" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>Beispiel wiederherstellen</button>
-        </div>
-      </div>
       <div class="row app-ver" id="appVerRow" hidden>
         <span><span class="label">App-Version</span><br><span id="appVer">–</span></span>
         <button class="btn" id="updCheck">Nach Updates suchen</button>
@@ -2657,7 +2647,6 @@ function fitsBed() { const m = state.mesh; if (!m) return true; const s = state.
 
 let partRowDetach = [];   // Wischen-zum-Löschen der Teile-Liste (vor dem Neuaufbau aushängen)
 function updateInfo() {
-  if (typeof syncStartUI === "function" && document.getElementById("startSet")) try { syncStartUI(); } catch (_) {}
   const m = state.mesh; if (!m) return; const s = state.scale;
   $("fileName").textContent = m.name;
   $("fileMeta").textContent = m.fmt + " · " + fmtInt(m.triCount) + " Dreiecke" + (m.size ? " · " + fmtBytes(m.size) : "");
@@ -4122,54 +4111,15 @@ G.attachSheetDrag($("expDialog"), closeExport);
 G.attachSheetDrag($("zipDialog"), () => closeZip(false));
 G.attachSheetDrag($("updDialog"), hideUpdate);
 
-/* ---------------- Eigenes Startmodell (IndexedDB, nur auf diesem Gerät) ---------------- */
-const startStore = (() => {
-  const open = () => new Promise((res, rej) => { const r = indexedDB.open("3dv-start", 1); r.onupgradeneeded = () => r.result.createObjectStore("m"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const tx = async (mode, fn) => { const db = await open(); try { return await new Promise((res, rej) => { const t = db.transaction("m", mode), q = fn(t.objectStore("m")); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); } finally { db.close(); } };
-  return { get: () => tx("readonly", st => st.get("model")), put: (v) => tx("readwrite", st => st.put(v, "model")), del: () => tx("readwrite", st => st.delete("model")) };
-})();
-let hasStart = false;
-function syncStartUI() {
-  const demo = !state.mesh || state.mesh.demo;
-  $("startSet").hidden = demo; $("startReset").hidden = !hasStart;
-  $("startNote").textContent = hasStart ? "Ein eigenes Startmodell ist festgelegt und erscheint beim Öffnen der App. " + (demo ? "" : "Mit „Als Startmodell festlegen“ ersetzt du es durch das geöffnete Modell.")
-    : demo ? "Öffne ein Modell und lege es hier als Startmodell fest – dann erscheint es beim Öffnen der App statt des Beispiels." : "Lege das geöffnete Modell als Startmodell fest – dann erscheint es beim Öffnen der App statt des Beispiels. Es bleibt nur auf diesem Gerät gespeichert.";
-}
-$("startSet").addEventListener("click", async () => {
-  if (!state.mesh || state.mesh.demo) return;
-  const b = $("startSet"); b.disabled = true;
-  try {
-    const blob = await build3MF();   // enthält alle Teile mit aktueller Lage und Größe
-    if (blob.size > 150 * 1048576) { showToast("Das Modell ist für ein Startmodell zu groß (über 150 MB)."); return; }
-    const name = ($("fileName").textContent || "Startmodell").replace(/\.(stl|3mf|obj|ply|zip)$/i, "") + ".3mf";
-    await startStore.put({ name, blob, time: Date.now() }); hasStart = true; syncStartUI();
-    showToast("Gespeichert – „" + name + "“ erscheint ab jetzt beim Öffnen der App.", "info");
-  } catch (e) { console.warn(e); showToast("Das Startmodell ließ sich nicht speichern (zu wenig Speicher oder privater Modus)."); }
-  finally { b.disabled = false; }
-});
-$("startReset").addEventListener("click", async () => {
-  try { await startStore.del(); } catch (e) { console.warn(e); }
-  hasStart = false; syncStartUI(); showToast("Beim nächsten Öffnen erscheint wieder das Beispielmodell.", "info");
-});
-
 /* ---------------- Start ---------------- */
 readPrinter(); setColor(rgbToHex(state.color)); setTheme(state.theme); setBg(state.bg);
-function loadDemo() {
+(function loadDemo() {
   const robot = demoRobot(), pos = robot.pos; placeOnBed(pos);
   const mesh = prepareMesh({ pos, fmt: "Beispiel", header: "" }, "Beispielmodell", 0); stats(mesh);
   mesh.demo = true; mesh.parts = robot.parts.map(p => ({ name: p.name, fmt: "Beispiel", size: 0, start: p.start, end: p.end, file: "Beispielmodell" }));
   state.mesh = mesh; initOrientation(mesh); uploadMesh(); updateInfo();
   $("fileName").textContent = "Beispielmodell"; $("fileMeta").textContent = "Tippe auf Öffnen: STL, 3MF, OBJ, PLY oder ZIP";
-  resize(); fitView("iso"); syncStartUI();
-}
-loadDemo();   // sofort etwas zeigen; ein eigenes Startmodell ersetzt es, sobald es gelesen ist
-(async () => {
-  let saved = null;
-  try { saved = await Promise.race([startStore.get(), new Promise(r => setTimeout(() => r(null), 2500))]); } catch (e) { console.warn(e); }
-  if (!saved || !saved.blob || !state.mesh || !state.mesh.demo) { syncStartUI(); return; }   // nichts gespeichert oder schon etwas anderes geöffnet
-  hasStart = true;
-  try { await loadBuffer(await saved.blob.arrayBuffer(), saved.name, saved.blob.size); } catch (e) { console.warn(e); }
-  syncStartUI();
+  resize(); fitView("iso");
 })();
 requestAnimationFrame(frame);
 window.__viewer = { state, loadBuffer, draw };
