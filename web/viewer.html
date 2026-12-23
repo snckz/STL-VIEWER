@@ -3961,6 +3961,76 @@ $("shot").addEventListener("click", async () => {
   try { await readyExport(blob, shotName(), "image/png", gen); } catch (_) { resetExport(); showToast("Das Bild konnte nicht erstellt werden."); }
 });
 
+/* ---------------- Beispielmodell: Retro-Roboter „Bolt“ (eigener Entwurf, aus Grundkörpern erzeugt) ---------------- */
+function demoRobot() {
+  const tris = [];   // je Teil eine Liste von Dreiecken
+  const orient = (out, tri) => {   // jeden Grundkörper für sich nach außen drehen (positives Volumen), dann übernehmen
+    let vol = 0; for (let i = 0; i < tri.length; i += 3) vol += dot(tri[i], cross(tri[i + 1], tri[i + 2]));
+    for (let i = 0; i < tri.length; i += 3) { if (vol < 0) out.push(tri[i], tri[i + 2], tri[i + 1]); else out.push(tri[i], tri[i + 1], tri[i + 2]); }
+  };
+  const grid = (nu, nv, f, out, caps) => {   // geschlossene Parameterfläche: u läuft rundum (Naht exakt geschlossen), v von Pol zu Pol
+    const P = []; for (let i = 0; i <= nv; i++) { const row = []; for (let j = 0; j < nu; j++) row.push(f(j / nu, i / nv)); row.push(row[0]); P.push(row); }
+    for (const i of [0, nv]) { const c = caps ? null : P[i][0]; if (c) P[i] = P[i].map(() => c); }   // Pole auf einen Punkt
+    const tri = [];
+    for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const a = P[i][j], b = P[i][j + 1], c = P[i + 1][j + 1], d = P[i + 1][j]; if (a !== b) tri.push(a, b, c); if (c !== d) tri.push(a, c, d); }
+    if (caps) for (const i of [0, nv]) { const row = P[i], m = [0, 1, 2].map(k => row.slice(0, nu).reduce((s, q) => s + q[k], 0) / nu);   // offene Rohr-Enden mit Fächer schließen
+      for (let j = 0; j < nu; j++) tri.push(m, i ? row[j + 1] : row[j], i ? row[j] : row[j + 1]); }
+    orient(out, tri);
+  };
+  const sp = (x, e) => Math.abs(x) < 1e-9 ? 0 : Math.sign(x) * Math.pow(Math.abs(x), e);
+  // abgerundeter Quader (Superellipsoid): Halbmaße a,b,c, Rundung e (klein = eckiger)
+  const rbox = (out, [cx, cy, cz], [a, b, c], e = 0.22, n = 48) => grid(n, n / 2, (u, v) => {
+    const th = u * 2 * Math.PI, ph = -Math.PI / 2 + v * Math.PI;
+    return [cx + a * sp(Math.cos(ph), e) * sp(Math.cos(th), e), cy + b * sp(Math.cos(ph), e) * sp(Math.sin(th), e), cz + c * sp(Math.sin(ph), e)];
+  }, out);
+  const ball = (out, ctr, r, n = 32) => rbox(out, ctr, [r, r, r], 1, n);
+  // Zylinder mit gerundeten Kanten entlang einer Achse (0=x,1=y,2=z)
+  const cyl = (out, [cx, cy, cz], r, h, axis, n = 40) => grid(n, 16, (u, v) => {
+    const th = u * 2 * Math.PI, ph = -Math.PI / 2 + v * Math.PI;
+    const rr = r * sp(Math.cos(ph), 0.18), hh = h / 2 * sp(Math.sin(ph), 0.18);
+    const q = [rr * Math.cos(th), rr * Math.sin(th), hh];
+    const o = axis === 2 ? q : axis === 0 ? [q[2], q[0], q[1]] : [q[1], q[2], q[0]];
+    return [cx + o[0], cy + o[1], cz + o[2]];
+  }, out);
+  // Torus-Bogen (Greifer): Mittelpunkt, Radius, Rohr, Winkelbereich, in der x-z-Ebene
+  const arc = (out, [cx, cy, cz], R, r, a0, a1, n = 36) => grid(18, n, (u, v) => {
+    const t = a0 + (a1 - a0) * v, ph = u * 2 * Math.PI, rr = R + r * Math.cos(ph);
+    return [cx + rr * Math.cos(t), cy + r * Math.sin(ph), cz + rr * Math.sin(t)];
+  }, out, true);
+  const part = (name, build) => { const out = []; build(out); tris.push({ name, out }); };
+  part("Kopf", o => {
+    rbox(o, [0, 0, 62], [13, 11, 10], 0.2, 64);                 // Kopf
+    ball(o, [-5.5, -10.2, 63.5], 3.6); ball(o, [5.5, -10.2, 63.5], 3.6);   // Augen
+    rbox(o, [0, -10.4, 56.6], [6, 1.2, 1.2], 0.35, 32);         // Mund-Leiste
+    cyl(o, [-13.6, 0, 62], 3.2, 3, 0); cyl(o, [13.6, 0, 62], 3.2, 3, 0);  // Ohren-Schrauben
+  });
+  part("Antenne", o => { cyl(o, [0, 0, 76], 1.1, 9, 2, 24); ball(o, [0, 0, 82], 2.8); cyl(o, [0, 0, 72.4], 4, 1.6, 2); });
+  part("Körper", o => {
+    cyl(o, [0, 0, 50.2], 4.5, 4, 2);                             // Hals
+    rbox(o, [0, 0, 36], [15, 11, 13], 0.28, 64);                // Rumpf
+    rbox(o, [0, -10.6, 37], [9, 1.4, 7], 0.3, 40);              // Bedienfeld
+    cyl(o, [-4.5, -12.2, 40], 1.8, 1.6, 1); cyl(o, [0, -12.2, 40], 1.8, 1.6, 1); cyl(o, [4.5, -12.2, 40], 1.8, 1.6, 1);   // Knöpfe
+    cyl(o, [0, -12.3, 33.5], 3.2, 1.4, 1);                       // Drehregler
+    rbox(o, [0, 0, 21.5], [11, 9, 2.5], 0.35, 40);              // Gürtel
+  });
+  for (const [side, sx] of [["links", -1], ["rechts", 1]]) part("Arm " + side, o => {
+    ball(o, [sx * 16.5, 0, 44], 4.2);                            // Schultergelenk
+    cyl(o, [sx * 18.5, 0, 36], 2.6, 14, 2);                      // Oberarm
+    ball(o, [sx * 18.5, 0, 28.5], 3.2);                          // Handgelenk
+    arc(o, [sx * 18.5, -1.8, 22.5], 4.2, 1.4, Math.PI * 0.15, Math.PI * 0.85);   // Greifer vorne
+    arc(o, [sx * 18.5, 1.8, 22.5], 4.2, 1.4, Math.PI * 0.15, Math.PI * 0.85);    // Greifer hinten
+  });
+  part("Beine", o => {
+    for (const sx of [-1, 1]) {
+      cyl(o, [sx * 6, 0, 13], 3.2, 10, 2);                       // Bein
+      rbox(o, [sx * 6, -1.5, 3.6], [5.5, 8, 3.6], 0.3, 40);      // Fuß
+    }
+  });
+  const pos = [], parts = [];
+  for (const { name, out } of tris) { const start = pos.length; for (const v of out) pos.push(v[0], v[1], v[2]); parts.push({ name, start, end: pos.length }); }
+  return { pos: new Float32Array(pos), parts };
+}
+
 /* ---------------- Beispielmodell: Torusknoten ---------------- */
 function demoKnot() {
   const P = 2, Q = 3, segs = 360, ring = 28, R = 26, r = 9, tube = 7.5; const pts = [];
@@ -4078,9 +4148,9 @@ $("startReset").addEventListener("click", async () => {
 /* ---------------- Start ---------------- */
 readPrinter(); setColor(rgbToHex(state.color)); setTheme(state.theme); setBg(state.bg);
 function loadDemo() {
-  const pos = demoKnot(); placeOnBed(pos);
+  const robot = demoRobot(), pos = robot.pos; placeOnBed(pos);
   const mesh = prepareMesh({ pos, fmt: "Beispiel", header: "" }, "Beispielmodell", 0); stats(mesh);
-  mesh.demo = true; mesh.parts = [{ name: "Beispielmodell", fmt: "Beispiel", size: 0, start: 0, end: pos.length }];
+  mesh.demo = true; mesh.parts = robot.parts.map(p => ({ name: p.name, fmt: "Beispiel", size: 0, start: p.start, end: p.end, file: "Beispielmodell" }));
   state.mesh = mesh; initOrientation(mesh); uploadMesh(); updateInfo();
   $("fileName").textContent = "Beispielmodell"; $("fileMeta").textContent = "Tippe auf Öffnen: STL, 3MF, OBJ, PLY oder ZIP";
   resize(); fitView("iso"); syncStartUI();
